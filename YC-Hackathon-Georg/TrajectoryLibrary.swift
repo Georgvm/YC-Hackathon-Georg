@@ -208,12 +208,16 @@ struct TrajectorySelector {
         
         // Phase-specific adjustments
         switch phase {
-        case .approach:
-            // Normal profile behavior
+        case .boostback:
+            // Normal profile behavior during boostback
             break
             
-        case .descend:
-            // Normal profile behavior
+        case .entry:
+            // Normal profile behavior during entry
+            break
+            
+        case .landing:
+            // Normal profile behavior during landing
             break
             
         case .touchdown:

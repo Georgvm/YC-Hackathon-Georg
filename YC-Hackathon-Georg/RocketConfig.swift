@@ -9,9 +9,9 @@ import Foundation
 import simd
 import SceneKit
 
-// MARK: - Control Mode Enum
+// MARK: - Thrust Control Mode Enum
 
-enum ControlMode: String {
+enum ThrustControlMode: String {
     case manual     // User controls engines directly
     case automatic  // PID/control system manages engines
 }
@@ -80,7 +80,7 @@ final class RocketRuntime {
     var fuelMass: Float
     var phase: Phase = .boostback
     var lastUpdate: TimeInterval?
-    var controlMode: ControlMode = .automatic
+    var controlMode: ThrustControlMode = .automatic
     
     // Engine state (for differential thrust control)
     var engineThrusts: [Float] = [0, 0, 0]  // Individual engine thrust commands
@@ -116,7 +116,7 @@ final class RocketRuntime {
         fuelMass = cfg.fuelMass0
         phase = .boostback
         lastUpdate = nil
-        controlMode = .automatic
+        controlMode = ThrustControlMode.automatic
         engineThrusts = [0, 0, 0]
         totalThrustCmd = 0
         manualEngineThrusts = [0, 0, 0]

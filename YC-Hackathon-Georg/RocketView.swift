@@ -329,8 +329,8 @@ struct RocketView: View {
                             .fontWeight(.semibold)
                         Spacer()
                         Picker("", selection: $viewModel.controlMode) {
-                            Text("Manual").tag(ControlMode.manual)
-                            Text("Auto").tag(ControlMode.automatic)
+                            Text("Manual").tag(ThrustControlMode.manual)
+                            Text("Auto").tag(ThrustControlMode.automatic)
                         }
                         .pickerStyle(SegmentedPickerStyle())
                         .frame(width: 150)
@@ -838,6 +838,12 @@ struct RocketView: View {
         else if fuelPercent < 50 { return .orange }
         else { return .green }
     }
+    
+    private func assistColor(_ value: Float) -> Color {
+        if value < 30 { return .red }      // Expert mode - difficult
+        else if value < 60 { return .orange }  // Moderate assist
+        else { return .green }             // Easy mode
+    }
 }
 
 // MARK: - View Model
@@ -847,7 +853,11 @@ class RocketViewModel: ObservableObject {
         didSet { controller.cfg.windEnabled = windEnabled }
     }
     
-    @Published var controlMode: ControlMode = .automatic {
+    @Published var stabilityAssist: Float = 100.0 {
+        didSet { controller.cfg.stabilityAssist = stabilityAssist }
+    }
+    
+    @Published var controlMode: ThrustControlMode = .automatic {
         didSet {
             controller.rt.controlMode = controlMode
             if controlMode == .manual {
@@ -907,6 +917,7 @@ class RocketViewModel: ObservableObject {
         // Sync initial values
         windEnabled = controller.cfg.windEnabled
         engineMaxThrust = controller.cfg.engineMaxThrust
+        stabilityAssist = controller.cfg.stabilityAssist
         print("✓ RocketViewModel initialized")
     }
     
@@ -917,7 +928,7 @@ class RocketViewModel: ObservableObject {
     
     func resetSimulation() {
         // Switch to auto mode and reset
-        controlMode = .automatic
+        controlMode = ThrustControlMode.automatic
         manualEngineThrusts = [0, 0, 0]
         
         controller.reset(rocket: rocketScene.rocket, engineManager: rocketScene.engineManager, initialPosition: [0, 15, 0])
@@ -1165,6 +1176,37 @@ struct SceneKitView: UIViewRepresentable {
                     0,
                     0
                 )
+            }
+        }
+        
+        // MARK: - Gesture Handlers
+        
+        @objc func handlePan(_ gesture: UIPanGestureRecognizer) {
+            let translation = gesture.translation(in: gesture.view)
+            
+            switch gesture.state {
+            case .changed:
+                // Update camera offset based on pan
+                let sensitivity: Float = 0.01
+                viewModel.cameraOffset.x += Float(translation.x) * sensitivity
+                viewModel.cameraOffset.y -= Float(translation.y) * sensitivity
+                gesture.setTranslation(.zero, in: gesture.view)
+                
+            default:
+                break
+            }
+        }
+        
+        @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+            switch gesture.state {
+            case .changed:
+                // Update camera zoom
+                viewModel.cameraZoom *= Float(gesture.scale)
+                viewModel.cameraZoom = clamp(viewModel.cameraZoom, min: 0.5, max: 3.0)
+                gesture.scale = 1.0
+                
+            default:
+                break
             }
         }
     }

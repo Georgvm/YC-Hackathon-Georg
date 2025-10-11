@@ -157,29 +157,29 @@ class APIController: ObservableObject {
     private func processPresetCommand(_ command: Command, controller: RocketController, scene: RocketScene) {
         switch command.command {
         case "start_landing":
-            if controller.rt.phase == .approach {
+            if controller.rt.phase == .boostback || controller.rt.phase == .entry {
                 print("🚀 Starting landing sequence via API")
                 // Landing sequence is automatic, just ensure we're not in manual mode
-                controller.rt.manualMode = false
+                controller.rt.controlMode = .automatic
             }
             
         case "abort_mission":
             print("🛑 Mission abort via API")
             controller.rt.phase = .landed
-            controller.rt.thrustCmdN = 0
-            controller.rt.manualMode = false
+            controller.rt.totalThrustCmd = 0
+            controller.rt.controlMode = .automatic
             
         case "reset_simulation":
             print("🔄 Resetting simulation via API")
-            controller.reset(rocket: scene.rocket, initialPosition: [0, 15, 0])
+            controller.reset(rocket: scene.rocket, engineManager: scene.engineManager, initialPosition: [0, 15, 0])
             
         case "switch_to_manual":
             print("🔧 Switching to manual control via API")
-            controller.rt.manualMode = true
+            controller.rt.controlMode = .manual
             
         case "switch_to_auto":
             print("🤖 Switching to auto control via API")
-            controller.rt.manualMode = false
+            controller.rt.controlMode = .automatic
             
         default:
             print("⚠️ Unknown preset command: \(command.command)")
@@ -219,9 +219,11 @@ class APIController: ObservableObject {
             // Handle both Int and Double from JSON
             if let thrustValue = parameters["thrust"] {
                 let thrust = extractNumericValue(thrustValue)
-                let clampedThrust = Float(max(5000, min(12000, thrust)))
-                controller.cfg.maxThrust = clampedThrust
-                print("🔥 Max thrust set to \(clampedThrust)N via API")
+                // With multi-engine system, divide by number of engines to get per-engine thrust
+                let totalThrust = Float(max(5000, min(12000, thrust)))
+                let perEngineThrust = totalThrust / Float(controller.cfg.numEngines)
+                controller.cfg.engineMaxThrust = perEngineThrust
+                print("🔥 Max thrust set to \(totalThrust)N total (\(perEngineThrust)N per engine) via API")
             } else {
                 print("⚠️ Missing 'thrust' parameter")
             }
@@ -239,8 +241,10 @@ class APIController: ObservableObject {
             if let thrustValue = parameters["thrust"] {
                 let thrust = extractNumericValue(thrustValue)
                 let clampedThrust = Float(max(0, min(controller.cfg.maxThrust, Float(thrust))))
-                controller.rt.manualThrust = clampedThrust
-                print("🎛️ Manual thrust set to \(clampedThrust)N via API")
+                // Distribute evenly across all engines
+                let perEngineThrust = clampedThrust / Float(controller.cfg.numEngines)
+                controller.rt.manualEngineThrusts = Array(repeating: perEngineThrust, count: controller.cfg.numEngines)
+                print("🎛️ Manual thrust set to \(clampedThrust)N total (\(perEngineThrust)N per engine) via API")
             } else {
                 print("⚠️ Missing 'thrust' parameter")
             }

@@ -109,35 +109,6 @@ final class RocketController {
         // === APPLY THRUST FORCES ===
         applyEngineForces(rocket: rocket, body: body, engineManager: engineManager)
         
-        // Calculate fuel percentage for trajectory selector
-        let fuelPercent = (rt.fuelMass / cfg.fuelMass0) * 100.0
-        
-        // Get trajectory guidance (includes lateral correction strength)
-        let (_, lateralFactor) = rt.trajectoryGuidance.getTarget(
-            altitude: altitude,
-            verticalSpeed: velocity.y,
-            lateralError: lateralDistance,
-            tiltAngle: tiltAngle,
-            fuelPercent: fuelPercent,
-            phase: rt.phase
-        )
-        
-        // Scale tilt sensitivity by assist level
-        let safeTiltLimit: Float = 10.0 - assistLevel * 5.0  // 5° at assist=100, 10° at assist=0
-        
-        // Add lateral correction ONLY if not in emergency mode and tilt is reasonable
-        // Scale correction by trajectory profile's lateral factor
-        if !isEmergency && tiltAngle < safeTiltLimit && lateralDistance > 0.01 {
-            let lateralCorrection = -lateralOffset / lateralDistance * 0.3 * lateralFactor
-            desiredThrustDir = simd_normalize(worldUp + lateralCorrection * 0.05)
-        }
-        // If tilted but not emergency, reduce lateral corrections progressively
-        else if !isEmergency && lateralDistance > 0.01 {
-            let reductionFactor = max(0, (safeTiltLimit - tiltAngle) / safeTiltLimit)
-            let lateralCorrection = -lateralOffset / lateralDistance * 0.2 * reductionFactor * lateralFactor
-            desiredThrustDir = simd_normalize(worldUp + lateralCorrection * 0.03)
-        }
-        
         // === AERODYNAMICS (2D - X and Y only) ===
         if cfg.windEnabled {
             let windVel = simd_float3(cfg.windAtGround.x, cfg.windAtGround.y, 0)  // No Z wind
@@ -152,24 +123,58 @@ final class RocketController {
             }
         }
         
-        rt.nozzleGimbalWorld = desiredThrustDir
-        
-        // === THROTTLE CONTROL ===
+        // === FUEL CONSUMPTION ===
+        if rt.phase != .landed {
+            let totalThrust = rt.totalThrustCmd
+            let mdot = max(0, totalThrust) / (cfg.isp * cfg.g0)
+            rt.fuelMass = max(0, rt.fuelMass - mdot * dtf)
+            body.mass = CGFloat(cfg.dryMass + rt.fuelMass)
+        }
+    }
+    
+    // MARK: - Phase Management
+    
+    private func updatePhase(altitude: Float, lateralDistance: Float, verticalSpeed: Float, lateralSpeed: Float, tiltAngle: Float) {
+        // Transition through realistic SpaceX phases
+        if rt.phase == .boostback && lateralDistance < 3.0 {
+            rt.phase = .entry
+            print("📍 Phase → ENTRY")
+        }
+        if rt.phase == .entry && lateralDistance < 1.0 && abs(lateralSpeed) < 0.5 {
+            rt.phase = .landing
+            print("📍 Phase → LANDING")
+        }
+        if rt.phase == .landing && altitude < 1.0 && abs(verticalSpeed) < 1.0 {
+            rt.phase = .touchdown
+            print("📍 Phase → TOUCHDOWN")
+        }
+        if rt.phase == .touchdown && altitude < 0.3 && abs(verticalSpeed) < 0.3 && tiltAngle < 8.0 {
+            rt.phase = .landed
+            print("✅ LANDED SUCCESSFULLY!")
+        }
+    }
+    
+    // MARK: - Automatic Control
+    
+    private func computeAutomaticControl(
+        rocket: SCNNode,
+        body: SCNPhysicsBody,
+        engineManager: EngineManager,
+        altitude: Float,
+        lateralOffset: Float,
+        lateralVelocity: Float,
+        velocity: simd_float3,
+        rocketUp: simd_float3,
+        tiltAngle: Float,
+        tiltDirection: Float,
+        dtf: Float
+    ) {
         let mass = cfg.dryMass + rt.fuelMass
         let gravity = cfg.g0
-        
-        // Use trajectory library to get desired vertical velocity (fuelPercent already calculated above)
-        let desiredVz = rt.trajectoryGuidance.getTarget(
-            altitude: altitude,
-            verticalSpeed: velocity.y,
-            lateralError: lateralDistance,
-            tiltAngle: tiltAngle,
-            fuelPercent: fuelPercent,
-            phase: rt.phase
-        ).targetVz
+        let worldUp: simd_float3 = [0, 1, 0]
         
         // === VERTICAL CONTROL (Total Thrust) ===
-        let desiredVz = computeDesiredVerticalVelocity(altitude: altitude)
+        let desiredVz = computeDesiredVerticalVelocity(altitude: altitude, verticalSpeed: velocity.y, lateralDistance: abs(lateralOffset), tiltAngle: tiltAngle)
         let vError = desiredVz - velocity.y
         
         // Hover thrust (compensate for gravity and tilt)
@@ -265,41 +270,23 @@ final class RocketController {
         }
     }
     
-    // MARK: - Desired Vertical Velocity
+    // MARK: - Desired Vertical Velocity (Trajectory Library Integration)
     
-    private func computeDesiredVerticalVelocity(altitude: Float) -> Float {
-        switch rt.phase {
-        case .boostback:
-            // Moderate descent while focusing on lateral movement
-            return -1.5
-            
-        case .entry:
-            // Progressive slowdown based on altitude
-            if altitude > 8.0 {
-                return -2.0  // Fast descent
-            } else if altitude > 5.0 {
-                return -1.2  // Slowing down
-            } else {
-                return -0.8  // Gentle descent
-            }
-            
-        case .landing:
-            // Slow, controlled descent
-            if altitude > 3.0 {
-                return -0.8
-            } else if altitude > 1.5 {
-                return -0.5
-            } else {
-                return -0.3
-            }
-            
-        case .touchdown:
-            // Very gentle final approach
-            return -0.15
-            
-        case .landed:
-            return 0
-        }
+    private func computeDesiredVerticalVelocity(altitude: Float, verticalSpeed: Float, lateralDistance: Float, tiltAngle: Float) -> Float {
+        // Calculate fuel percentage
+        let fuelPercent = (rt.fuelMass / cfg.fuelMass0) * 100.0
+        
+        // Use trajectory library to get target vertical velocity
+        let targetVz = rt.trajectoryGuidance.getTarget(
+            altitude: altitude,
+            verticalSpeed: verticalSpeed,
+            lateralError: lateralDistance,
+            tiltAngle: tiltAngle,
+            fuelPercent: fuelPercent,
+            phase: rt.phase
+        ).targetVz
+        
+        return targetVz
     }
     
     // MARK: - Apply Engine Forces

@@ -587,7 +587,7 @@ class ConvexClient: ObservableObject {
             verticalSpeed: runtime.verticalSpeed,
             tiltAngle: runtime.tiltDeg,
             lateralError: runtime.lateralError,
-            thrust: runtime.thrustCmdN,
+            thrust: runtime.totalThrustCmd,
             windEffect: config.windEnabled,
             targetHoverHeight: config.hoverAltitude,
             maxEnginePower: config.maxThrust,
