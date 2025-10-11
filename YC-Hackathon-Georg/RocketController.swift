@@ -204,53 +204,67 @@ final class RocketController {
         }
         
         // === ATTITUDE CONTROL ===
-        let attitudeError = simd_cross(rocketUp, desiredThrustDir)
-        let errorMag = simd_length(attitudeError)
         
-        var torque = simd_float3.zero
-        if errorMag > 0.001 {
-            // Use the tunable gains from config
-            var kpAtt: Float = cfg.attitudePID.kp
-            var kdAtt: Float = cfg.attitudePID.kd
-            
-            // Scale recovery strength by assist level
-            if isEmergency {
-                // At assist=100: 3x boost, at assist=50: 1.5x boost, at assist=0: no boost
-                let emergencyBoost = 1.0 + assistLevel * 2.0
-                kpAtt *= emergencyBoost
-                kdAtt *= emergencyBoost * 1.5  // Even more damping
-            }
-            // Progressive gain boost for moderate tilts (scaled by assist)
-            else if tiltAngle > 5.0 {
-                let tiltBasedBoost = 1.0 + (tiltAngle - 5.0) / 20.0
-                let assistScaledBoost = 1.0 + (tiltBasedBoost - 1.0) * assistLevel
-                kpAtt *= assistScaledBoost
-                kdAtt *= assistScaledBoost
+        // AT 100% ASSIST: ROTATION LOCKED - Simply disable all rotation!
+        if assistLevel >= 0.99 {
+            if frameCount == 10 {
+                print("🔒 ROTATION LOCKED - Rocket orientation fixed upright!")
             }
             
-            let angVel = simd_float3(body.angularVelocity.x, body.angularVelocity.y, body.angularVelocity.z)
-            let angSpeed = simd_length(angVel)
-            
-            // Add strong damping to prevent oscillations
-            torque = attitudeError * kpAtt - angVel * kdAtt
-            
-            // Spin brake (strength scaled by assist level)
-            let spinThreshold: Float = 0.5 / (1.0 + assistLevel)  // Lower threshold at high assist
-            if angSpeed > spinThreshold {
-                let brakeStrength = 30.0 * (1.0 + assistLevel * 2.0)  // Up to 3x at assist=100
-                torque = torque - angVel * (angSpeed * brakeStrength)
-            }
-            
-            // Limit maximum torque (scales with assist)
-            let baseTorque: Float = 200.0
-            let maxTorque: Float = baseTorque * (1.0 + assistLevel * 0.5)  // Up to 300 at assist=100
-            let torqueMag = simd_length(torque)
-            if torqueMag > maxTorque {
-                torque = (torque / torqueMag) * maxTorque
-            }
+            // Directly force upright orientation and stop all rotation
+            rocket.simdEulerAngles = .zero  // Lock rotation to perfectly upright
+            body.angularVelocity = SCNVector4Zero  // Stop all spinning
         }
-        
-        body.applyTorque(SCNVector4(torque.x, torque.y, torque.z, 1.0), asImpulse: false)
+        // NORMAL ATTITUDE CONTROL (< 100% assist)
+        else {
+            let attitudeError = simd_cross(rocketUp, desiredThrustDir)
+            let errorMag = simd_length(attitudeError)
+            
+            var torque = simd_float3.zero
+            if errorMag > 0.001 {
+                // Use the tunable gains from config
+                var kpAtt: Float = cfg.attitudePID.kp
+                var kdAtt: Float = cfg.attitudePID.kd
+                
+                // Scale recovery strength by assist level
+                if isEmergency {
+                    // At assist=99: ~3x boost, at assist=50: 1.5x boost, at assist=0: no boost
+                    let emergencyBoost = 1.0 + assistLevel * 2.0
+                    kpAtt *= emergencyBoost
+                    kdAtt *= emergencyBoost * 1.5  // Even more damping
+                }
+                // Progressive gain boost for moderate tilts (scaled by assist)
+                else if tiltAngle > 5.0 {
+                    let tiltBasedBoost = 1.0 + (tiltAngle - 5.0) / 20.0
+                    let assistScaledBoost = 1.0 + (tiltBasedBoost - 1.0) * assistLevel
+                    kpAtt *= assistScaledBoost
+                    kdAtt *= assistScaledBoost
+                }
+                
+                let angVel = simd_float3(body.angularVelocity.x, body.angularVelocity.y, body.angularVelocity.z)
+                let angSpeed = simd_length(angVel)
+                
+                // Add strong damping to prevent oscillations
+                torque = attitudeError * kpAtt - angVel * kdAtt
+                
+                // Spin brake (strength scaled by assist level)
+                let spinThreshold: Float = 0.5 / (1.0 + assistLevel)  // Lower threshold at high assist
+                if angSpeed > spinThreshold {
+                    let brakeStrength = 30.0 * (1.0 + assistLevel * 2.0)  // Up to 3x at assist=100
+                    torque = torque - angVel * (angSpeed * brakeStrength)
+                }
+                
+                // Limit maximum torque (scales with assist)
+                let baseTorque: Float = 200.0
+                let maxTorque: Float = baseTorque * (1.0 + assistLevel * 0.5)  // Up to 300 at assist=100
+                let torqueMag = simd_length(torque)
+                if torqueMag > maxTorque {
+                    torque = (torque / torqueMag) * maxTorque
+                }
+            }
+            
+            body.applyTorque(SCNVector4(torque.x, torque.y, torque.z, 1.0), asImpulse: false)
+        }
         
         // === APPLY MAIN THRUST ===
         // Only apply thrust if not landed
@@ -285,10 +299,13 @@ final class RocketController {
         // === ADAPTIVE DAMPING (scaled by assist level) ===
         var angDamping: CGFloat = 0.5 + CGFloat(assistLevel * 0.2)  // Base: 0.5-0.7 depending on assist
         
-        if rt.phase == .touchdown {
+        // AT 100% ASSIST: MAXIMUM DAMPING - Acts like it's locked in place
+        if assistLevel >= 0.99 {
+            angDamping = 0.98  // Nearly perfect stabilization
+        } else if rt.phase == .touchdown {
             angDamping = 0.9
         } else if isEmergency {
-            // At assist=100: 0.95, at assist=50: 0.75, at assist=0: 0.5
+            // At assist=99: 0.95, at assist=50: 0.75, at assist=0: 0.5
             angDamping = CGFloat(0.5 + assistLevel * 0.45)
         } else if tiltAngle > 5.0 {
             let tiltIncrease = CGFloat((tiltAngle - 5.0) / 50.0) * CGFloat(assistLevel)
@@ -296,7 +313,7 @@ final class RocketController {
         }
         
         body.angularDamping = angDamping
-        body.damping = CGFloat(0.1 + assistLevel * 0.1)  // Linear damping also scales
+        body.damping = CGFloat(0.1 + assistLevel * 0.15)  // Linear damping also scales
         
         // Periodic status (more frequent at low altitude)
         let logInterval = altitude < 2.0 ? 20 : 60

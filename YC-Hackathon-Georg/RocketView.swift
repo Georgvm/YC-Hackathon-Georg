@@ -78,6 +78,10 @@ struct RocketView: View {
                     statusRow(label: "🔧 ENGINE MANUAL", value: "ACTIVE", color: .orange)
                 }
                 
+                if viewModel.stabilityAssist >= 99 {
+                    statusRow(label: "🔒 GYRO LOCK", value: "LOCKED UPRIGHT", color: .cyan)
+                }
+                
                 if viewModel.windEnabled {
                     statusRow(label: "Wind", value: "ON", color: .orange)
                 }
