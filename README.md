@@ -1,209 +1,188 @@
 # YC Hackathon - Rocket Landing Simulator
 
-SpaceX-inspired rocket landing simulation with AI voice control for iPad.
+Voice-controlled SpaceX-style rocket landing simulation with trajectory-based guidance system.
 
-## 🚀 Quick Start (4 Steps)
+## Project Structure
 
-### 1. Start Backend Services
-```bash
-./START_BACKEND.sh
+```
+/
+├── YC-Hackathon-Georg/              # iOS Swift Application
+│   ├── TrajectoryLibrary.swift      # NEW: Trajectory planning system
+│   ├── RocketController.swift       # Main guidance & control logic
+│   ├── RocketConfig.swift           # Configuration & runtime state
+│   ├── APIMode.swift                # API command processing
+│   ├── ConvexClient.swift           # Backend communication
+│   ├── RocketScene.swift            # 3D scene & physics
+│   ├── RocketView.swift             # SwiftUI view
+│   ├── ContentView.swift            # Main UI
+│   └── ...other supporting files
+│
+├── convex/                          # Backend (Hosted on Convex Cloud)
+│   ├── schema.ts                    # Database schema
+│   └── rocket.ts                    # API mutations & queries
+│
+└── YC-Hackathon-Georg.xcodeproj/    # Xcode project
+
+External Workspace:
+├── live-api-web-console/            # React Web Interface
+    ├── src/lib/rocket-api.ts        # API client
+    ├── src/lib/rocket-tools.ts      # Gemini function declarations
+    └── src/components/rocket-control/  # UI components
 ```
 
-This starts:
-- Convex backend at http://127.0.0.1:3210
-- WebSocket server at ws://localhost:3001
-- **Web app at http://localhost:3000** ← Open this!
+## 🚀 New Feature: Trajectory Library System
 
-### 2. Open Web Interface
-Visit: **http://localhost:3000**
-- Click "Connect to Rocket"
-- Note the Session ID displayed
+### What's New
 
-### 3. Run iPad App
+The rocket now uses a **trajectory library-based guidance system** that continuously replans the landing approach:
+
+**4 Pre-computed Landing Profiles:**
+- **Conservative**: Slow descent (-0.3 to -1.0 m/s), high hover (5m), safest option
+- **Balanced**: Medium descent (-0.5 to -1.8 m/s), standard hover (4m), default
+- **Aggressive**: Fast descent (-0.8 to -2.5 m/s), low hover (3m), expert mode
+- **Fuel-Efficient**: Optimized thrust usage, minimal hover time
+
+**Aggressiveness Tuning (0-100%):**
+- Dynamically adjusts descent speed within selected profile
+- 0% = 70% speed (gentle), 50% = normal, 100% = 130% speed (fast)
+- Allows fine-tuning without changing entire profile
+
+### Voice Commands
+
+**Select Profile:**
+- "Use conservative landing"
+- "Switch to aggressive mode"
+- "Land fuel efficiently"
+
+**Adjust Speed:**
+- "Land faster" → increases aggressiveness
+- "Go slower" → decreases aggressiveness
+- "Set landing speed to 75 percent"
+
+## Setup
+
+### 1. iOS App (Swift)
+
+**IMPORTANT:** Add `TrajectoryLibrary.swift` to Xcode project:
 1. Open `YC-Hackathon-Georg.xcodeproj` in Xcode
-2. Build and run (⌘R)
-3. **Tap "API Mode" button** at the top of the control panel
-4. Look for green "✓ Connected to web app" message
+2. Right-click on the `YC-Hackathon-Georg` folder in the project navigator
+3. Select "Add Files to YC-Hackathon-Georg..."
+4. Navigate to and select `YC-Hackathon-Georg/TrajectoryLibrary.swift`
+5. Ensure "Add to targets: YC-Hackathon-Georg" is checked
+6. Click "Add"
 
-### 4. Control from Web
-- Click buttons to send commands
-- Adjust sliders and apply settings
-- Watch iPad respond in real-time!
-- Monitor live telemetry
-
-## 📱 Using the App
-
-### Control Panel (Right Side)
-At the very top, you'll see:
-```
-┌────────────────────────────┐
-│ 📱 Control Mode            │
-│ ┌──────┐  ┌──────────┐    │
-│ │Local │  │ API Mode │    │  ← Tap this!
-│ └──────┘  └──────────┘    │
-└────────────────────────────┘
-```
-
-**Local Mode** (Default):
-- Full manual control with UI
-- No external connections
-- Perfect for testing the simulation
-
-**API Mode**:
-- Connects to Convex backend
-- Ready for voice commands
-- Telemetry streams in real-time
-- Commands come from web app
-
-### Telemetry Panel (Left Side)
-Shows real-time data:
-- Altitude, velocity, tilt angle
-- Thrust, fuel percentage
-- Flight phase (approach/descend/touchdown/landed)
-- **Control Mode status** - shows if connected to API
-
-## 🎮 Sending Commands
-
-### Via curl
+Then build and run:
 ```bash
-# Create session first
-SESSION_ID="rocket_xxx"
+# Open in Xcode
+open YC-Hackathon-Georg.xcodeproj
 
-# Send commands
-curl -X POST http://127.0.0.1:3210/api/mutation \
-  -H "Content-Type: application/json" \
-  -d '{
-    "path": "rocket:sendCommand",
-    "args": {
-      "sessionId": "'$SESSION_ID'",
-      "commandType": "preset",
-      "command": "start_landing",
-      "parameters": {}
-    }
-  }'
+# Or build from command line
+xcodebuild -project YC-Hackathon-Georg.xcodeproj -scheme YC-Hackathon-Georg
 ```
 
-### Supported Commands
+### 2. Convex Backend
 
-**Preset Commands:**
-- `start_landing` - Start autonomous landing
-- `abort_mission` - Emergency abort
-- `reset_simulation` - Reset to initial state
-- `switch_to_manual` - Enable manual control
-- `switch_to_auto` - Enable automatic control
+Already hosted at: `https://impressive-greyhound-224.convex.cloud`
 
-**Parameter Adjustments:**
-- `set_stability_assist` - `{level: 0-100}`
-- `set_hover_height` - `{height: 2-8}`
-- `set_max_thrust` - `{thrust: 5000-12000}`
-- `toggle_wind` - `{enabled: true/false}`
-
-## 📊 Monitoring
-
-### Convex Dashboard
-http://127.0.0.1:6790/?d=anonymous-convex
-
-- View real-time function calls
-- Browse database tables
-- See telemetry data streaming
-- Monitor active sessions
-
-### Xcode Console
-Filter by:
-- `API` - API-related logs
-- `✅` - Success messages
-- `❌` - Errors
-- `📨` - Commands received
-
-## 🐛 Troubleshooting
-
-### Can't see "API Mode" button?
-- ✅ **FIXED!** Rebuild the app (⌘B then ⌘R)
-- Button should be at the top of the control panel
-
-### Connection fails?
+To develop locally:
 ```bash
-# 1. Check Convex is running
-curl http://127.0.0.1:3210
-# Should return JSON, not error
-
-# 2. Check URL in ConvexClient.swift (line 129)
-# Should be: http://127.0.0.1:3210
-
-# 3. Restart everything
-# Stop Convex (Ctrl+C)
-# Clean Xcode build (⌘⇧K)
-# Restart: ./START_BACKEND.sh
-# Rebuild app (⌘B then ⌘R)
+cd convex
+npm install
+npx convex dev
 ```
 
-### Commands not processing?
-- Verify app is in API mode (not Local)
-- Check session was created (look in Xcode console)
-- Run `./TEST_API.sh` to verify backend
+### 3. React Web Interface
 
-See `TROUBLESHOOTING.md` for detailed solutions.
+Located in separate workspace: `/Users/kesku/Documents/Kesku/Development/live-api-web-console`
 
-## 📁 Project Structure
-
-```
-YC-Hackathon-Georg/
-├── START_BACKEND.sh          # Start all services
-├── TEST_API.sh               # Test API connection
-├── QUICK_START.md            # Detailed guide
-├── TROUBLESHOOTING.md        # Problem solutions
-├── convex/                   # Convex backend
-│   ├── schema.ts            # Database schema
-│   └── rocket.ts            # API functions
-├── websocket-server/         # WebSocket server
-│   ├── websocket-server.js  # Socket.io server
-│   └── example-client.js    # Test client
-└── YC-Hackathon-Georg/       # iPad app
-    ├── ConvexClient.swift   # API client
-    ├── APIMode.swift        # Mode management
-    ├── RocketView.swift     # UI with API toggle
-    └── RocketController.swift # Physics & control
+```bash
+cd /Users/kesku/Documents/Kesku/Development/live-api-web-console
+npm install
+npm start
 ```
 
-## 🎯 Next Steps for YC Hackathon
+Set your Gemini API key:
+```bash
+# Create .env file
+echo "REACT_APP_GEMINI_API_KEY=your_key_here" > .env
+```
 
-Ready for voice AI integration:
+## API Reference
 
-1. **Voice Commands** → Connect Google Realtime API
-2. **Web Interface** → Build with Gemini Live API
-3. **Function Calling** → Map voice to rocket commands
-4. **Visual Enhancement** → Add chopsticks mechanism
+### New Trajectory Commands
 
-The backend is ready to receive commands from any source!
+**Set Landing Profile**
+```typescript
+rocketAPI.setLandingProfile('conservative' | 'balanced' | 'aggressive' | 'fuel_efficient')
+```
 
-## 🤝 Technical Details
+**Set Landing Aggressiveness**
+```typescript
+rocketAPI.setLandingAggressiveness(0-100)  // Percentage
+```
 
-- **Language**: Swift (iPad), TypeScript (Backend)
-- **Backend**: Convex (serverless database)
-- **Real-time**: WebSocket + HTTP polling
-- **Physics**: SceneKit with custom PID controllers
-- **Telemetry**: 10Hz streaming when in API mode
-- **Commands**: REST API with Convex functions
+### Existing Commands
 
-## 📚 Documentation
+**Flight Control:**
+- `startLandingSequence()` - Begin autonomous landing
+- `abortMission()` - Emergency abort
+- `resetSimulation()` - Reset to initial state
 
-- `README.md` ← You are here
-- `QUICK_START.md` - Step-by-step setup
-- `TROUBLESHOOTING.md` - Solutions to common issues
-- `API_SETUP_GUIDE.md` - Complete API documentation
-- `IMPLEMENTATION_SUMMARY.md` - Technical overview
+**Parameters:**
+- `setStabilityAssist(0-100)` - Stability control strength
+- `setHoverHeight(2-8)` - Target hover altitude (meters)
+- `setMaxThrust(5000-12000)` - Maximum engine power (Newtons)
+- `toggleWindEffects(true/false)` - Enable/disable wind
 
-## ✨ Features
+**Control Modes:**
+- `switchToManualControl()` - Manual thrust control
+- `switchToAutoControl()` - Autonomous guidance
 
-- ✅ Realistic rocket physics simulation
-- ✅ PID-based attitude and position control
-- ✅ API mode for remote control
-- ✅ Real-time telemetry streaming
-- ✅ Command processing system
-- ✅ Stability assist (0-100%)
-- ✅ Mass tracking with fuel consumption
-- ✅ Multiple flight phases
-- ✅ Visual particle effects
-- ✅ WebSocket support
+**Telemetry:**
+- `getTelemetry()` - Get current rocket state
 
-Built for the YC Hackathon 2025 🚀
+## How It Works
+
+### Trajectory Selection
+
+Every frame (~60Hz), the system:
+1. Calculates current state (altitude, velocity, tilt, fuel, position error)
+2. Queries active profile for target vertical velocity
+3. Applies safety constraints (tilt limits, fuel level, wind)
+4. Modulates lateral corrections based on profile characteristics
+5. Feeds targets to PID controller for execution
+
+### Continuous Replanning
+
+The trajectory selector runs every frame, allowing the rocket to:
+- Adapt to changing conditions (wind gusts, position errors)
+- Respond to mid-flight parameter changes
+- Maintain optimal descent profile for current state
+- Blend smoothly between different targets
+
+## Testing
+
+Run the iOS simulator and use voice commands:
+
+```
+"Start landing sequence"
+"Use aggressive landing"
+"Land 80 percent faster"
+"What's our status?"
+"Switch to conservative mode"
+"Reset simulation"
+```
+
+Or use the React web interface with Gemini Live API for voice control.
+
+## Architecture Highlights
+
+- **No database changes required** - All trajectory logic in iOS app
+- **Fast execution** - Simple interpolation, no optimization solvers
+- **Voice-friendly** - Natural language profile selection
+- **Backward compatible** - Existing API commands still work
+- **Real-time adaptation** - Continuous replanning every frame
+
+## License
+
+[Your license here]

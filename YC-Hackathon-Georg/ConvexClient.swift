@@ -141,8 +141,9 @@ class ConvexClient: ObservableObject {
     }
     
     deinit {
+        let timer = commandPollingTimer
         Task { @MainActor in
-            stopCommandPolling()
+            timer?.invalidate()
         }
         webSocketTask?.cancel()
     }
@@ -485,20 +486,23 @@ class ConvexClient: ObservableObject {
         print("🔌 WebSocket connected for session: \(sessionId)")
     }
     
+    @MainActor
     private func listenForWebSocketMessages() {
         webSocketTask?.receive { [weak self] result in
+            guard let self = self else { return }
+            
             switch result {
             case .success(let message):
                 Task { @MainActor in
-                    await self?.handleWebSocketMessage(message)
+                    await self.handleWebSocketMessage(message)
+                    // Continue listening
+                    self.listenForWebSocketMessages()
                 }
-                // Continue listening
-                self?.listenForWebSocketMessages()
                 
             case .failure(let error):
                 print("❌ WebSocket error: \(error)")
                 Task { @MainActor in
-                    self?.connectionError = error.localizedDescription
+                    self.connectionError = error.localizedDescription
                 }
             }
         }

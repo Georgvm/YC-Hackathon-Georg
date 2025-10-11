@@ -68,6 +68,10 @@ struct RocketConfig {
     
     // Stability Assist: 0 = no help (hardcore), 100 = max stabilization (always recovers)
     var stabilityAssist: Float = 100.0  // Default: maximum help for beginners
+    
+    // Trajectory Profile Selection
+    var trajectoryProfile: String = "balanced"  // conservative, balanced, aggressive, fuel_efficient
+    var landingAggressiveness: Float = 50.0    // 0-100% speed multiplier for descent
 }
 
 // MARK: - Rocket Runtime State
@@ -97,8 +101,15 @@ final class RocketRuntime {
     var lateralError: Float = 0      // X-axis distance to pad
     var horizontalPos: Float = 0     // X position
     
+    // Trajectory guidance
+    var trajectoryGuidance: TrajectoryGuidance
+    
     init(cfg: RocketConfig) {
         fuelMass = cfg.fuelMass0
+        trajectoryGuidance = TrajectoryGuidance(
+            profileName: cfg.trajectoryProfile,
+            aggressiveness: cfg.landingAggressiveness
+        )
     }
     
     func reset(cfg: RocketConfig) {
@@ -116,7 +127,10 @@ final class RocketRuntime {
         horizontalSpeed = 0
         tiltDeg = 0
         lateralError = 0
-        horizontalPos = 0
+        trajectoryGuidance = TrajectoryGuidance(
+            profileName: cfg.trajectoryProfile,
+            aggressiveness: cfg.landingAggressiveness
+        )
     }
 }
 
