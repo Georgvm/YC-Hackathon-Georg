@@ -339,14 +339,17 @@ final class RocketController {
         // Each engine applies force at its position
         for engine in engineManager.engines {
             if engine.currentThrust > 0.1 && engine.isEnabled {
-                let worldPos = engine.getWorldPosition(rocketNode: rocket)
+                // Use LOCAL position for proper torque calculation
+                // SceneKit's applyForce(at:) expects position in node's local coordinate system
+                let localPos = SCNVector3(engine.position.x, engine.position.y, engine.position.z)
                 
                 // Force direction: straight up in world space (Y+)
                 // The differential thrust creates torque naturally due to off-center application
+                // Torque = force × lever_arm (cross product)
                 let forceDir = simd_float3(0, 1, 0)
                 let force = forceDir * engine.currentThrust
                 
-                body.applyForce(SCNVector3(force.x, force.y, force.z), at: worldPos, asImpulse: false)
+                body.applyForce(SCNVector3(force.x, force.y, force.z), at: localPos, asImpulse: false)
             }
         }
     }

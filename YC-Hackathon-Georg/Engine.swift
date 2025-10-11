@@ -150,11 +150,6 @@ final class Engine {
             )
         }
     }
-    
-    // Get world position of engine (for force application)
-    func getWorldPosition(rocketNode: SCNNode) -> SCNVector3 {
-        return node.presentation.worldPosition
-    }
 }
 
 // MARK: - Engine Manager
