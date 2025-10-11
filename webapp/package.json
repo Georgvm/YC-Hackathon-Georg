@@ -1,9 +1,0 @@
-{
-  "name": "rocket-control-webapp",
-  "version": "1.0.0",
-  "description": "Web interface for rocket simulation control",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  }
-}

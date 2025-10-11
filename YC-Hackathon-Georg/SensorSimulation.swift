@@ -39,8 +39,8 @@ struct IMUSim {
     mutating func read(rocket: SCNNode, body: SCNPhysicsBody, dt: Float) -> (IMUSample, GPSSample?) {
         // True values from physics simulation
         let transform = rocket.presentation.simdWorldTransform
-        let _ = simd_float3(transform.columns.1.x, transform.columns.1.y, transform.columns.1.z) // upWorld for future use
-        let _ = simd_float3(body.velocity) // velocity for future use
+        let upWorld = simd_float3(transform.columns.1.x, transform.columns.1.y, transform.columns.1.z)
+        let v = simd_float3(body.velocity)
         let p = rocket.presentation.simdPosition
         
         // "Measure" with noise

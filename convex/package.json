@@ -1,6 +1,0 @@
-{
-  "name": "rocket-sim",
-  "dependencies": {
-    "convex": "^1.16.0"
-  }
-}
