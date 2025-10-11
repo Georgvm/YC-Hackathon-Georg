@@ -99,18 +99,32 @@ final class RocketController {
         // === GUIDANCE → desired thrust direction ===
         var desiredThrustDir = worldUp
         
+        // Calculate fuel percentage for trajectory selector
+        let fuelPercent = (rt.fuelMass / cfg.fuelMass0) * 100.0
+        
+        // Get trajectory guidance (includes lateral correction strength)
+        let (_, lateralFactor) = rt.trajectoryGuidance.getTarget(
+            altitude: altitude,
+            verticalSpeed: velocity.y,
+            lateralError: lateralDistance,
+            tiltAngle: tiltAngle,
+            fuelPercent: fuelPercent,
+            phase: rt.phase
+        )
+        
         // Scale tilt sensitivity by assist level
         let safeTiltLimit: Float = 10.0 - assistLevel * 5.0  // 5° at assist=100, 10° at assist=0
         
         // Add lateral correction ONLY if not in emergency mode and tilt is reasonable
+        // Scale correction by trajectory profile's lateral factor
         if !isEmergency && tiltAngle < safeTiltLimit && lateralDistance > 0.01 {
-            let lateralCorrection = -lateralOffset / lateralDistance * 0.3
+            let lateralCorrection = -lateralOffset / lateralDistance * 0.3 * lateralFactor
             desiredThrustDir = simd_normalize(worldUp + lateralCorrection * 0.05)
         }
         // If tilted but not emergency, reduce lateral corrections progressively
         else if !isEmergency && lateralDistance > 0.01 {
             let reductionFactor = max(0, (safeTiltLimit - tiltAngle) / safeTiltLimit)
-            let lateralCorrection = -lateralOffset / lateralDistance * 0.2 * reductionFactor
+            let lateralCorrection = -lateralOffset / lateralDistance * 0.2 * reductionFactor * lateralFactor
             desiredThrustDir = simd_normalize(worldUp + lateralCorrection * 0.03)
         }
         // Emergency mode: point straight up!
@@ -134,32 +148,15 @@ final class RocketController {
         let mass = cfg.dryMass + rt.fuelMass
         let gravity = cfg.g0
         
-        // Desired vertical velocity based on phase and altitude (progressive descent)
-        let desiredVz: Float
-        switch rt.phase {
-        case .approach:
-            // Descend toward hover altitude
-            let altError = altitude - cfg.hoverAltitude
-            desiredVz = -clamp(altError * 0.8, min: 0.3, max: 2.0)
-        case .descend:
-            // Progressively slower as we get closer to ground (but not too slow!)
-            if altitude > 5.0 {
-                desiredVz = -1.5  // Fast initial descent
-            } else if altitude > 3.0 {
-                desiredVz = -1.0  // Moderate descent
-            } else if altitude > 1.5 {
-                desiredVz = -0.7  // Slowing down
-            } else if altitude > 0.8 {
-                desiredVz = -0.4  // Getting gentle
-            } else {
-                desiredVz = -0.25  // Final approach
-            }
-        case .touchdown:
-            // Ultra-gentle touchdown
-            desiredVz = -0.2
-        case .landed:
-            desiredVz = 0
-        }
+        // Use trajectory library to get desired vertical velocity (fuelPercent already calculated above)
+        let desiredVz = rt.trajectoryGuidance.getTarget(
+            altitude: altitude,
+            verticalSpeed: velocity.y,
+            lateralError: lateralDistance,
+            tiltAngle: tiltAngle,
+            fuelPercent: fuelPercent,
+            phase: rt.phase
+        ).targetVz
         
         // PD control for vertical velocity (softer at low altitude)
         let vError = desiredVz - velocity.y

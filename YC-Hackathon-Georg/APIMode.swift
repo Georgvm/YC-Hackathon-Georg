@@ -65,8 +65,9 @@ class APIController: ObservableObject {
     }
     
     deinit {
+        let timer = heartbeatTimer
         Task { @MainActor in
-            stopHeartbeat()
+            timer?.invalidate()
         }
     }
     
@@ -242,6 +243,26 @@ class APIController: ObservableObject {
                 print("🎛️ Manual thrust set to \(clampedThrust)N via API")
             } else {
                 print("⚠️ Missing 'thrust' parameter")
+            }
+            
+        case "set_landing_profile":
+            if let profileName = parameters["profile"] as? String {
+                controller.cfg.trajectoryProfile = profileName
+                controller.rt.trajectoryGuidance.setProfile(profileName)
+                print("📊 Landing profile set to '\(profileName)' via API")
+            } else {
+                print("⚠️ Missing or invalid 'profile' parameter")
+            }
+            
+        case "set_landing_aggressiveness":
+            if let levelValue = parameters["level"] {
+                let level = extractNumericValue(levelValue)
+                let clampedLevel = Float(max(0, min(100, level)))
+                controller.cfg.landingAggressiveness = clampedLevel
+                controller.rt.trajectoryGuidance.setAggressiveness(clampedLevel)
+                print("📊 Landing aggressiveness set to \(clampedLevel)% via API")
+            } else {
+                print("⚠️ Missing 'level' parameter")
             }
             
         default:
