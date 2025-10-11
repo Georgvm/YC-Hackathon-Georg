@@ -1,0 +1,583 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		A8DD89272E9AB4D000A11B77 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A8DD89112E9AB4CF00A11B77 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A8DD89182E9AB4CF00A11B77;
+			remoteInfo = "YC-Hackathon-Georg";
+		};
+		A8DD89312E9AB4D000A11B77 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A8DD89112E9AB4CF00A11B77 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A8DD89182E9AB4CF00A11B77;
+			remoteInfo = "YC-Hackathon-Georg";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A8DD89192E9AB4CF00A11B77 /* YC-Hackathon-Georg.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "YC-Hackathon-Georg.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8DD89262E9AB4D000A11B77 /* YC-Hackathon-GeorgTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "YC-Hackathon-GeorgTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8DD89302E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "YC-Hackathon-GeorgUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A8DD891B2E9AB4CF00A11B77 /* YC-Hackathon-Georg */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "YC-Hackathon-Georg";
+			sourceTree = "<group>";
+		};
+		A8DD89292E9AB4D000A11B77 /* YC-Hackathon-GeorgTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "YC-Hackathon-GeorgTests";
+			sourceTree = "<group>";
+		};
+		A8DD89332E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "YC-Hackathon-GeorgUITests";
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A8DD89162E9AB4CF00A11B77 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD89232E9AB4D000A11B77 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD892D2E9AB4D000A11B77 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A8DD89102E9AB4CF00A11B77 = {
+			isa = PBXGroup;
+			children = (
+				A8DD891B2E9AB4CF00A11B77 /* YC-Hackathon-Georg */,
+				A8DD89292E9AB4D000A11B77 /* YC-Hackathon-GeorgTests */,
+				A8DD89332E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests */,
+				A8DD891A2E9AB4CF00A11B77 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A8DD891A2E9AB4CF00A11B77 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A8DD89192E9AB4CF00A11B77 /* YC-Hackathon-Georg.app */,
+				A8DD89262E9AB4D000A11B77 /* YC-Hackathon-GeorgTests.xctest */,
+				A8DD89302E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A8DD89182E9AB4CF00A11B77 /* YC-Hackathon-Georg */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A8DD893A2E9AB4D000A11B77 /* Build configuration list for PBXNativeTarget "YC-Hackathon-Georg" */;
+			buildPhases = (
+				A8DD89152E9AB4CF00A11B77 /* Sources */,
+				A8DD89162E9AB4CF00A11B77 /* Frameworks */,
+				A8DD89172E9AB4CF00A11B77 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A8DD891B2E9AB4CF00A11B77 /* YC-Hackathon-Georg */,
+			);
+			name = "YC-Hackathon-Georg";
+			packageProductDependencies = (
+			);
+			productName = "YC-Hackathon-Georg";
+			productReference = A8DD89192E9AB4CF00A11B77 /* YC-Hackathon-Georg.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A8DD89252E9AB4D000A11B77 /* YC-Hackathon-GeorgTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A8DD893D2E9AB4D000A11B77 /* Build configuration list for PBXNativeTarget "YC-Hackathon-GeorgTests" */;
+			buildPhases = (
+				A8DD89222E9AB4D000A11B77 /* Sources */,
+				A8DD89232E9AB4D000A11B77 /* Frameworks */,
+				A8DD89242E9AB4D000A11B77 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A8DD89282E9AB4D000A11B77 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A8DD89292E9AB4D000A11B77 /* YC-Hackathon-GeorgTests */,
+			);
+			name = "YC-Hackathon-GeorgTests";
+			packageProductDependencies = (
+			);
+			productName = "YC-Hackathon-GeorgTests";
+			productReference = A8DD89262E9AB4D000A11B77 /* YC-Hackathon-GeorgTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A8DD892F2E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A8DD89402E9AB4D000A11B77 /* Build configuration list for PBXNativeTarget "YC-Hackathon-GeorgUITests" */;
+			buildPhases = (
+				A8DD892C2E9AB4D000A11B77 /* Sources */,
+				A8DD892D2E9AB4D000A11B77 /* Frameworks */,
+				A8DD892E2E9AB4D000A11B77 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A8DD89322E9AB4D000A11B77 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A8DD89332E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests */,
+			);
+			name = "YC-Hackathon-GeorgUITests";
+			packageProductDependencies = (
+			);
+			productName = "YC-Hackathon-GeorgUITests";
+			productReference = A8DD89302E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A8DD89112E9AB4CF00A11B77 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A8DD89182E9AB4CF00A11B77 = {
+						CreatedOnToolsVersion = 26.0.1;
+					};
+					A8DD89252E9AB4D000A11B77 = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = A8DD89182E9AB4CF00A11B77;
+					};
+					A8DD892F2E9AB4D000A11B77 = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = A8DD89182E9AB4CF00A11B77;
+					};
+				};
+			};
+			buildConfigurationList = A8DD89142E9AB4CF00A11B77 /* Build configuration list for PBXProject "YC-Hackathon-Georg" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A8DD89102E9AB4CF00A11B77;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A8DD891A2E9AB4CF00A11B77 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A8DD89182E9AB4CF00A11B77 /* YC-Hackathon-Georg */,
+				A8DD89252E9AB4D000A11B77 /* YC-Hackathon-GeorgTests */,
+				A8DD892F2E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A8DD89172E9AB4CF00A11B77 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD89242E9AB4D000A11B77 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD892E2E9AB4D000A11B77 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A8DD89152E9AB4CF00A11B77 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD89222E9AB4D000A11B77 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD892C2E9AB4D000A11B77 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A8DD89282E9AB4D000A11B77 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A8DD89182E9AB4CF00A11B77 /* YC-Hackathon-Georg */;
+			targetProxy = A8DD89272E9AB4D000A11B77 /* PBXContainerItemProxy */;
+		};
+		A8DD89322E9AB4D000A11B77 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A8DD89182E9AB4CF00A11B77 /* YC-Hackathon-Georg */;
+			targetProxy = A8DD89312E9AB4D000A11B77 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A8DD89382E9AB4D000A11B77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A8DD89392E9AB4D000A11B77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A8DD893B2E9AB4D000A11B77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.georgvonmanstein.YC-Hackathon-Georg";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A8DD893C2E9AB4D000A11B77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.georgvonmanstein.YC-Hackathon-Georg";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A8DD893E2E9AB4D000A11B77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.georgvonmanstein.YC-Hackathon-GeorgTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YC-Hackathon-Georg.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YC-Hackathon-Georg";
+			};
+			name = Debug;
+		};
+		A8DD893F2E9AB4D000A11B77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.georgvonmanstein.YC-Hackathon-GeorgTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YC-Hackathon-Georg.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YC-Hackathon-Georg";
+			};
+			name = Release;
+		};
+		A8DD89412E9AB4D000A11B77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.georgvonmanstein.YC-Hackathon-GeorgUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "YC-Hackathon-Georg";
+			};
+			name = Debug;
+		};
+		A8DD89422E9AB4D000A11B77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7D29N8R293;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.georgvonmanstein.YC-Hackathon-GeorgUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "YC-Hackathon-Georg";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A8DD89142E9AB4CF00A11B77 /* Build configuration list for PBXProject "YC-Hackathon-Georg" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8DD89382E9AB4D000A11B77 /* Debug */,
+				A8DD89392E9AB4D000A11B77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A8DD893A2E9AB4D000A11B77 /* Build configuration list for PBXNativeTarget "YC-Hackathon-Georg" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8DD893B2E9AB4D000A11B77 /* Debug */,
+				A8DD893C2E9AB4D000A11B77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A8DD893D2E9AB4D000A11B77 /* Build configuration list for PBXNativeTarget "YC-Hackathon-GeorgTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8DD893E2E9AB4D000A11B77 /* Debug */,
+				A8DD893F2E9AB4D000A11B77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A8DD89402E9AB4D000A11B77 /* Build configuration list for PBXNativeTarget "YC-Hackathon-GeorgUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8DD89412E9AB4D000A11B77 /* Debug */,
+				A8DD89422E9AB4D000A11B77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A8DD89112E9AB4CF00A11B77 /* Project object */;
+}
