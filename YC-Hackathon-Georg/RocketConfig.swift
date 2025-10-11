@@ -9,13 +9,21 @@ import Foundation
 import simd
 import SceneKit
 
-// MARK: - Phase Enum
+// MARK: - Control Mode Enum
+
+enum ControlMode: String {
+    case manual     // User controls engines directly
+    case automatic  // PID/control system manages engines
+}
+
+// MARK: - Landing Phase Enum
 
 enum Phase: String {
-    case approach
-    case descend
-    case touchdown
-    case landed
+    case boostback      // Initial horizontal movement toward pad
+    case entry          // Slowing down both vertically and laterally
+    case landing        // Final powered descent with precision control
+    case touchdown      // Very close to ground, gentle final approach
+    case landed         // Successfully on pad
 }
 
 // MARK: - Rocket Configuration
@@ -27,10 +35,14 @@ struct RocketConfig {
     var isp: Float = 260.0            // s (effective specific impulse)
     var g0: Float = 9.81              // m/s^2
     
-    // Engine & gimbal
-    var maxThrust: Float = 9000.0     // N
-    var minThrust: Float = 1200.0     // N  (idle; prevents instant cutoff oscillations)
-    var maxGimbalDeg: Float = 6.0     // ± degrees
+    // Multi-Engine Configuration (differential thrust control)
+    var numEngines: Int = 3           // Number of engines (3 for Starship-like)
+    var engineMaxThrust: Float = 3000.0  // N per engine (total = 9000N with 3 engines)
+    var minThrust: Float = 400.0      // N minimum per engine (idle)
+    
+    // Legacy params for compatibility (deprecated, use engineMaxThrust instead)
+    var maxThrust: Float { return Float(numEngines) * engineMaxThrust }
+    var maxGimbalDeg: Float = 6.0     // ± degrees (DEPRECATED - not used with differential thrust)
     
     // Aerodynamics
     var Cd: Float = 0.35              // coefficient of drag
@@ -62,14 +74,16 @@ struct RocketConfig {
 
 final class RocketRuntime {
     var fuelMass: Float
-    var phase: Phase = .approach
+    var phase: Phase = .boostback
     var lastUpdate: TimeInterval?
-    var nozzleGimbalWorld: simd_float3 = [0, 1, 0]   // desired thrust direction in world
-    var thrustCmdN: Float = 0
+    var controlMode: ControlMode = .automatic
+    
+    // Engine state (for differential thrust control)
+    var engineThrusts: [Float] = [0, 0, 0]  // Individual engine thrust commands
+    var totalThrustCmd: Float = 0            // Sum of all engines
     
     // Manual engine control
-    var manualMode: Bool = false
-    var manualThrust: Float = 0
+    var manualEngineThrusts: [Float] = [0, 0, 0]  // User-controlled thrust per engine
     
     // Sensor state
     var imu = IMUSim()
@@ -78,8 +92,10 @@ final class RocketRuntime {
     // Telemetry (for HUD)
     var altitude: Float = 0
     var verticalSpeed: Float = 0
+    var horizontalSpeed: Float = 0  // X-axis velocity
     var tiltDeg: Float = 0
-    var lateralError: Float = 0
+    var lateralError: Float = 0      // X-axis distance to pad
+    var horizontalPos: Float = 0     // X position
     
     init(cfg: RocketConfig) {
         fuelMass = cfg.fuelMass0
@@ -87,18 +103,20 @@ final class RocketRuntime {
     
     func reset(cfg: RocketConfig) {
         fuelMass = cfg.fuelMass0
-        phase = .approach
+        phase = .boostback
         lastUpdate = nil
-        nozzleGimbalWorld = [0, 1, 0]
-        thrustCmdN = 0
-        manualMode = false
-        manualThrust = 0
+        controlMode = .automatic
+        engineThrusts = [0, 0, 0]
+        totalThrustCmd = 0
+        manualEngineThrusts = [0, 0, 0]
         imu = IMUSim()
         filter = AttPosFilter()
         altitude = 0
         verticalSpeed = 0
+        horizontalSpeed = 0
         tiltDeg = 0
         lateralError = 0
+        horizontalPos = 0
     }
 }
 

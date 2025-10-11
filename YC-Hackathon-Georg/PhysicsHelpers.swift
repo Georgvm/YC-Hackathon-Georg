@@ -9,26 +9,29 @@ import Foundation
 import simd
 import SceneKit
 
-// MARK: - Drag Force
+// MARK: - Drag Force (2D - X and Y only)
 
 func dragForce(vel: simd_float3, cfg: RocketConfig) -> simd_float3 {
-    let v = simd_length(vel)
+    // Only consider X and Y components for 2D simulation
+    let vel2D = simd_float3(vel.x, vel.y, 0)
+    let v = simd_length(vel2D)
     if v < 1e-3 { return .zero }
     
-    let dir = -vel / v
+    let dir = -vel2D / v
     let q = 0.5 * cfg.airDensity * v * v  // dynamic pressure
     return dir * (q * cfg.Cd * cfg.area)
 }
 
-// MARK: - Wind Velocity
+// MARK: - Wind Velocity (2D - X and Y only, no Z)
 
 func windVelocity(t: Float, cfg: RocketConfig) -> simd_float3 {
     guard cfg.windEnabled else { return .zero }
     
-    // Simple sinusoidal gust
+    // Simple sinusoidal gust (2D plane only)
     let gustMag = cfg.gustMax * sin(t / cfg.gustTime * 2 * .pi)
-    let gustDir: simd_float3 = simd_normalize([0.6, 0, -0.8])
-    return cfg.windAtGround + gustDir * gustMag
+    let gustDir: simd_float3 = simd_normalize([0.8, 0, 0])  // Only X-axis gusts
+    let wind = cfg.windAtGround + gustDir * gustMag
+    return simd_float3(wind.x, wind.y, 0)  // Force Z=0 for 2D
 }
 
 // MARK: - Fuel Consumption

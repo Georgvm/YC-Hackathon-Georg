@@ -9,6 +9,26 @@ import SwiftUI
 import SceneKit
 import Combine
 
+// MARK: - Camera Mode Enum
+
+enum CameraMode: String, CaseIterable {
+    case defaultView = "Default"
+    case engineView = "Engine View"
+    case followRocket = "Follow Rocket"
+    case padView = "Pad View"
+    case topDown = "Top Down"
+    
+    var icon: String {
+        switch self {
+        case .defaultView: return "video"
+        case .engineView: return "arrow.down.to.line"
+        case .followRocket: return "arrow.up.forward"
+        case .padView: return "scope"
+        case .topDown: return "bird"
+        }
+    }
+}
+
 // MARK: - Main Rocket View
 
 struct RocketView: View {
@@ -62,15 +82,45 @@ struct RocketView: View {
             VStack(alignment: .leading, spacing: 8) {
                 dataRow(label: "Altitude", value: String(format: "%.2f m", viewModel.controller.rt.altitude), color: altitudeColor)
                 dataRow(label: "Vertical Speed", value: String(format: "%.2f m/s", viewModel.controller.rt.verticalSpeed), color: velocityColor)
+                dataRow(label: "Horizontal Pos", value: String(format: "%.2f m", viewModel.controller.rt.horizontalPos), color: .cyan)
+                dataRow(label: "Horizontal Speed", value: String(format: "%.2f m/s", viewModel.controller.rt.horizontalSpeed), color: horizontalVelocityColor)
                 dataRow(label: "Tilt Angle", value: String(format: "%.1f°", viewModel.controller.rt.tiltDeg), color: tiltColor)
-                dataRow(label: "Lateral Error", value: String(format: "%.2f m", viewModel.controller.rt.lateralError), color: lateralColor)
+                dataRow(label: "Distance to Pad", value: String(format: "%.2f m", viewModel.controller.rt.lateralError), color: lateralColor)
             }
             
             Divider().background(Color.white.opacity(0.5))
             
             // Engine & Fuel
             VStack(alignment: .leading, spacing: 8) {
-                dataRow(label: "Thrust", value: String(format: "%.0f N (%.0f%%)", viewModel.controller.rt.thrustCmdN, thrustPercent), color: .cyan)
+                dataRow(label: "Total Thrust", value: String(format: "%.0f N (%.0f%%)", viewModel.controller.rt.totalThrustCmd, thrustPercent), color: .cyan)
+                
+                // Individual engines
+                HStack {
+                    Text("Engines:")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.8))
+                    Spacer()
+                }
+                
+                ForEach(0..<3, id: \.self) { i in
+                    let engineThrust = viewModel.controller.rt.engineThrusts[safe: i] ?? 0
+                    let engineEnabled = viewModel.rocketScene.engineManager.engines[safe: i]?.isEnabled ?? true
+                    let engineLabel = i == 0 ? "L" : (i == 1 ? "C" : "R")
+                    let engineStatus = engineEnabled ? String(format: "%.0f N", engineThrust) : "DISABLED"
+                    let engineColor: Color = engineEnabled ? (engineThrust > 100 ? .green : .gray) : .red
+                    
+                    HStack {
+                        Text("  \(engineLabel):")
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.6))
+                        Spacer()
+                        Text(engineStatus)
+                            .font(.system(.caption2, design: .monospaced))
+                            .fontWeight(.semibold)
+                            .foregroundColor(engineColor)
+                    }
+                }
+                
                 dataRow(label: "Fuel Remaining", value: String(format: "%.1f%%", fuelPercent), color: fuelColor)
             }
             
@@ -80,17 +130,8 @@ struct RocketView: View {
             VStack(alignment: .leading, spacing: 8) {
                 statusRow(label: "Phase", value: viewModel.controller.rt.phase.rawValue.uppercased(), color: phaseColor)
                 
-                if viewModel.controller.rt.tiltDeg > emergencyThreshold {
-                    statusRow(label: "⚠️ RECOVERY MODE", value: "ACTIVE (\(Int(viewModel.stabilityAssist))%)", color: .red)
-                }
-                
-                if viewModel.manualMode {
-                    statusRow(label: "🔧 ENGINE MANUAL", value: "ACTIVE", color: .orange)
-                }
-                
-                if viewModel.stabilityAssist >= 99 {
-                    statusRow(label: "🔒 GYRO LOCK", value: "LOCKED UPRIGHT", color: .cyan)
-                }
+                statusRow(label: "Control Mode", value: viewModel.controller.rt.controlMode.rawValue.uppercased(), 
+                         color: viewModel.controller.rt.controlMode == .manual ? .orange : .green)
                 
                 if viewModel.windEnabled {
                     statusRow(label: "Wind", value: "ON", color: .orange)
@@ -113,6 +154,46 @@ struct RocketView: View {
             }
             
             Spacer()
+            
+            // Camera Settings Button
+            Menu {
+                ForEach(CameraMode.allCases, id: \.self) { mode in
+                    Button(action: {
+                        viewModel.cameraMode = mode
+                    }) {
+                        HStack {
+                            Image(systemName: mode.icon)
+                            Text(mode.rawValue)
+                            if viewModel.cameraMode == mode {
+                                Spacer()
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+                
+                Divider()
+                
+                Button(action: {
+                    viewModel.resetCamera()
+                }) {
+                    HStack {
+                        Image(systemName: "arrow.counterclockwise")
+                        Text("Reset Camera Position")
+                    }
+                }
+            } label: {
+                HStack {
+                    Image(systemName: "video")
+                    Text("CAMERA")
+                        .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(Color.purple)
+                .foregroundColor(.white)
+                .cornerRadius(10)
+            }
             
             // Reset Button
             Button(action: { viewModel.resetSimulation() }) {
@@ -242,91 +323,181 @@ struct RocketView: View {
                 // Stability Assist - Most Important!
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Image(systemName: "shield.fill")
-                            .foregroundColor(.blue)
-                        Text("Stability Assist")
+                        Image(systemName: viewModel.controlMode == .manual ? "hand.raised.fill" : "cpu")
+                            .foregroundColor(viewModel.controlMode == .manual ? .orange : .green)
+                        Text("Control Mode")
                             .fontWeight(.semibold)
                         Spacer()
-                        Text("\(Int(viewModel.stabilityAssist))%")
-                            .font(.system(.body, design: .monospaced))
-                            .fontWeight(.bold)
-                            .foregroundColor(assistColor(viewModel.stabilityAssist))
+                        Picker("", selection: $viewModel.controlMode) {
+                            Text("Manual").tag(ControlMode.manual)
+                            Text("Auto").tag(ControlMode.automatic)
+                        }
+                        .pickerStyle(SegmentedPickerStyle())
+                        .frame(width: 150)
                     }
                     
-                    Slider(value: $viewModel.stabilityAssist, in: 0...100)
-                        .tint(.blue)
-                    
-                    Text(assistHelpText(viewModel.stabilityAssist))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                    if viewModel.controlMode == .manual {
+                        Text("⚠️ You control each engine directly")
+                            .font(.caption2)
+                            .foregroundColor(.orange)
+                    } else {
+                        Text("✓ AI controls engines automatically")
+                            .font(.caption2)
+                            .foregroundColor(.green)
+                    }
                 }
                 .padding()
-                .background(Color.blue.opacity(0.1))
+                .background((viewModel.controlMode == .manual ? Color.orange : Color.green).opacity(0.1))
                 .cornerRadius(8)
                 
                 Divider()
                 
-                // Engine Control Panel
-                VStack(alignment: .leading, spacing: 8) {
+                // Individual Engine Control
+                VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Image(systemName: "flame.fill")
                             .foregroundColor(.orange)
-                        Text("Engine Control")
+                        Text("Individual Engines")
                             .fontWeight(.semibold)
-                        Spacer()
-                        Toggle("Manual", isOn: $viewModel.manualMode)
-                            .labelsHidden()
-                            .tint(.orange)
                     }
                     
-                    // Live thrust display
-                    HStack {
-                        Text("Current Thrust")
-                            .font(.caption)
-                        Spacer()
-                        Text(String(format: "%.0f N (%.0f%%)", 
-                                  viewModel.controller.rt.thrustCmdN,
-                                  thrustPercent))
-                            .font(.system(.caption, design: .monospaced))
-                            .fontWeight(.bold)
-                            .foregroundColor(thrustPercent > 0 ? .orange : .gray)
-                    }
-                    
-                    // Thrust slider (shows auto thrust in auto mode, controllable in manual mode)
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("0")
-                                .font(.caption2)
-                                .foregroundColor(.gray)
-                            
-                            if viewModel.manualMode {
-                                Slider(value: $viewModel.manualThrust, in: 0...viewModel.maxThrust)
-                                    .tint(.orange)
-                            } else {
-                                // Read-only slider showing auto thrust
-                                Slider(value: .constant(viewModel.controller.rt.thrustCmdN), in: 0...viewModel.maxThrust)
-                                    .tint(.green)
-                                    .disabled(true)
+                    // Engine sliders
+                    ForEach(0..<3, id: \.self) { i in
+                        let engineLabel = i == 0 ? "Left" : (i == 1 ? "Center" : "Right")
+                        let engineEnabled = viewModel.rocketScene.engineManager.engines[safe: i]?.isEnabled ?? true
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(engineLabel)
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                Spacer()
+                                if viewModel.controlMode == .manual {
+                                    Text(String(format: "%.0f N", viewModel.manualEngineThrusts[i]))
+                                        .font(.system(.caption, design: .monospaced))
+                                        .foregroundColor(engineEnabled ? .orange : .red)
+                                } else {
+                                    Text(String(format: "%.0f N", viewModel.controller.rt.engineThrusts[safe: i] ?? 0))
+                                        .font(.system(.caption, design: .monospaced))
+                                        .foregroundColor(engineEnabled ? .green : .red)
+                                }
                             }
                             
-                            Text(String(format: "%.0f", viewModel.maxThrust))
-                                .font(.caption2)
-                                .foregroundColor(.gray)
+                            if viewModel.controlMode == .manual && engineEnabled {
+                                Slider(value: $viewModel.manualEngineThrusts[i], in: 0...viewModel.engineMaxThrust)
+                                    .tint(.orange)
+                            } else {
+                                Slider(value: .constant(viewModel.controller.rt.engineThrusts[safe: i] ?? 0), in: 0...viewModel.engineMaxThrust)
+                                    .tint(engineEnabled ? .green : .red)
+                                    .disabled(true)
+                            }
                         }
-                        
-                        if viewModel.manualMode {
-                            Text("⚠️ Manual mode - drag slider to control thrust")
-                                .font(.caption2)
-                                .foregroundColor(.orange)
-                        } else {
-                            Text("✓ Auto mode - slider shows live automatic thrust")
-                                .font(.caption2)
-                                .foregroundColor(.green)
+                    }
+                    
+                    if viewModel.controlMode == .manual {
+                        VStack(spacing: 6) {
+                            HStack(spacing: 6) {
+                                Button("All Full") {
+                                    for i in 0..<3 {
+                                        viewModel.manualEngineThrusts[i] = viewModel.engineMaxThrust
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+                                
+                                Button("All Off") {
+                                    for i in 0..<3 {
+                                        viewModel.manualEngineThrusts[i] = 0
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                            
+                            HStack(spacing: 6) {
+                                Button("Center Only") {
+                                    viewModel.manualEngineThrusts[0] = 0
+                                    viewModel.manualEngineThrusts[1] = viewModel.engineMaxThrust
+                                    viewModel.manualEngineThrusts[2] = 0
+                                }
+                                .buttonStyle(.bordered)
+                                
+                                Button("L+R Only") {
+                                    viewModel.manualEngineThrusts[0] = viewModel.engineMaxThrust
+                                    viewModel.manualEngineThrusts[1] = 0
+                                    viewModel.manualEngineThrusts[2] = viewModel.engineMaxThrust
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                            
+                            HStack(spacing: 6) {
+                                Button("L+C Only") {
+                                    viewModel.manualEngineThrusts[0] = viewModel.engineMaxThrust
+                                    viewModel.manualEngineThrusts[1] = viewModel.engineMaxThrust
+                                    viewModel.manualEngineThrusts[2] = 0
+                                }
+                                .buttonStyle(.bordered)
+                                
+                                Button("R+C Only") {
+                                    viewModel.manualEngineThrusts[0] = 0
+                                    viewModel.manualEngineThrusts[1] = viewModel.engineMaxThrust
+                                    viewModel.manualEngineThrusts[2] = viewModel.engineMaxThrust
+                                }
+                                .buttonStyle(.bordered)
+                            }
                         }
+                        .font(.caption2)
                     }
                 }
                 .padding()
                 .background(Color.orange.opacity(0.1))
+                .cornerRadius(8)
+                
+                Divider()
+                
+                // Engine Failure Simulation
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("🔥 Failure Simulation")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                    
+                    Text("Test landing with engine failures")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    
+                    HStack(spacing: 8) {
+                        Button(action: { viewModel.toggleEngine(0) }) {
+                            let enabled = viewModel.rocketScene.engineManager.engines[safe: 0]?.isEnabled ?? true
+                            Text("Left")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(enabled ? Color.green : Color.red)
+                                .foregroundColor(.white)
+                                .cornerRadius(6)
+                        }
+                        
+                        Button(action: { viewModel.toggleEngine(1) }) {
+                            let enabled = viewModel.rocketScene.engineManager.engines[safe: 1]?.isEnabled ?? true
+                            Text("Center")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(enabled ? Color.green : Color.red)
+                                .foregroundColor(.white)
+                                .cornerRadius(6)
+                        }
+                        
+                        Button(action: { viewModel.toggleEngine(2) }) {
+                            let enabled = viewModel.rocketScene.engineManager.engines[safe: 2]?.isEnabled ?? true
+                            Text("Right")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(enabled ? Color.green : Color.red)
+                                .foregroundColor(.white)
+                                .cornerRadius(6)
+                        }
+                    }
+                    .font(.caption)
+                }
+                .padding()
+                .background(Color.red.opacity(0.1))
                 .cornerRadius(8)
                 
                 Divider()
@@ -347,34 +518,17 @@ struct RocketView: View {
                     
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("Max Engine Power")
+                            Text("Max Power Per Engine")
                             Spacer()
-                            Text(String(format: "%.0f N", viewModel.maxThrust))
+                            Text(String(format: "%.0f N", viewModel.engineMaxThrust))
                                 .font(.system(.caption, design: .monospaced))
                         }
                         .font(.caption)
                         
-                        Slider(value: $viewModel.maxThrust, in: 5000...12000)
+                        Slider(value: $viewModel.engineMaxThrust, in: 0...4000)
                             .tint(.orange)
                         
-                        Text("Higher = more power but harder to control")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("Target Hover Height")
-                            Spacer()
-                            Text(String(format: "%.1f m", viewModel.hoverAltitude))
-                                .font(.system(.caption, design: .monospaced))
-                        }
-                        .font(.caption)
-                        
-                        Slider(value: $viewModel.hoverAltitude, in: 2...8)
-                            .tint(.green)
-                        
-                        Text("Lower = faster landing approach")
+                        Text("Total max = \(String(format: "%.0f", viewModel.engineMaxThrust * 3))N with 3 engines")
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
@@ -624,42 +778,27 @@ struct RocketView: View {
     
     // MARK: - Helper Functions
     
-    private func assistHelpText(_ assist: Float) -> String {
-        if assist < 20 {
-            return "🔥 Expert - Very challenging, realistic physics"
-        } else if assist < 50 {
-            return "⚡ Hard - Some recovery assistance"
-        } else if assist < 80 {
-            return "✅ Balanced - Good for learning"
-        } else {
-            return "🛡️ Easy - Maximum stabilization, hard to fail"
-        }
-    }
-    
-    private func assistColor(_ assist: Float) -> Color {
-        if assist < 20 { return .red }
-        else if assist < 50 { return .orange }
-        else if assist < 80 { return .green }
-        else { return .blue }
-    }
-    
-    private var emergencyThreshold: Float {
-        let assistLevel = viewModel.stabilityAssist / 100.0
-        return assistLevel > 0.01 ? (20.0 - assistLevel * 10.0) : 1000.0
-    }
-    
     private var fuelPercent: Float {
         (viewModel.controller.rt.fuelMass / viewModel.controller.cfg.fuelMass0) * 100
     }
     
     private var thrustPercent: Float {
-        (viewModel.controller.rt.thrustCmdN / viewModel.controller.cfg.maxThrust) * 100
+        let maxTotal = viewModel.controller.cfg.engineMaxThrust * Float(viewModel.controller.cfg.numEngines)
+        return (viewModel.controller.rt.totalThrustCmd / maxTotal) * 100
+    }
+    
+    private var horizontalVelocityColor: Color {
+        let v = abs(viewModel.controller.rt.horizontalSpeed)
+        if v > 2.0 { return .red }
+        else if v > 1.0 { return .yellow }
+        else { return .green }
     }
     
     private var phaseColor: Color {
         switch viewModel.controller.rt.phase {
-        case .approach: return .cyan
-        case .descend: return .yellow
+        case .boostback: return .cyan
+        case .entry: return .blue
+        case .landing: return .yellow
         case .touchdown: return .orange
         case .landed: return .green
         }
@@ -708,21 +847,23 @@ class RocketViewModel: ObservableObject {
         didSet { controller.cfg.windEnabled = windEnabled }
     }
     
-    @Published var manualMode = false {
+    @Published var controlMode: ControlMode = .automatic {
         didSet {
-            controller.rt.manualMode = manualMode
-            // When switching to manual, start at current auto thrust
-            if manualMode {
-                manualThrust = controller.rt.thrustCmdN
-                print("🔧 Switched to MANUAL mode - Thrust: \(manualThrust)N")
+            controller.rt.controlMode = controlMode
+            if controlMode == .manual {
+                // Initialize manual thrusts to current auto values
+                manualEngineThrusts = controller.rt.engineThrusts
+                print("🔧 Switched to MANUAL mode")
             } else {
                 print("✓ Switched to AUTO mode")
             }
         }
     }
     
-    @Published var manualThrust: Float = 0 {
-        didSet { controller.rt.manualThrust = manualThrust }
+    @Published var manualEngineThrusts: [Float] = [0, 0, 0] {
+        didSet {
+            controller.rt.manualEngineThrusts = manualEngineThrusts
+        }
     }
     
     // Controller gains (two-way binding with config)
@@ -747,16 +888,15 @@ class RocketViewModel: ObservableObject {
         didSet { controller.cfg.attitudePID.kd = attitudeKd }
     }
     
-    @Published var maxThrust: Float = 9000 {
-        didSet { controller.cfg.maxThrust = maxThrust }
-    }
-    @Published var hoverAltitude: Float = 4.0 {
-        didSet { controller.cfg.hoverAltitude = hoverAltitude }
+    @Published var engineMaxThrust: Float = 3000 {
+        didSet { controller.cfg.engineMaxThrust = engineMaxThrust }
     }
     
-    @Published var stabilityAssist: Float = 100 {  // 100% by default
-        didSet { controller.cfg.stabilityAssist = stabilityAssist }
-    }
+    @Published var cameraMode: CameraMode = .defaultView
+    
+    // Camera gesture controls
+    var cameraOffset = SCNVector3(0, 0, 0)
+    var cameraZoom: Float = 1.0
     
     let controller = RocketController()
     var rocketScene: RocketScene!
@@ -766,7 +906,7 @@ class RocketViewModel: ObservableObject {
         rocketScene = RocketScene(config: controller.cfg)
         // Sync initial values
         windEnabled = controller.cfg.windEnabled
-        stabilityAssist = controller.cfg.stabilityAssist
+        engineMaxThrust = controller.cfg.engineMaxThrust
         print("✓ RocketViewModel initialized")
     }
     
@@ -776,13 +916,29 @@ class RocketViewModel: ObservableObject {
     }
     
     func resetSimulation() {
-        // Turn off manual mode before reset
-        manualMode = false
-        manualThrust = 0
+        // Switch to auto mode and reset
+        controlMode = .automatic
+        manualEngineThrusts = [0, 0, 0]
         
-        controller.reset(rocket: rocketScene.rocket, initialPosition: [0, 15, 0])
+        controller.reset(rocket: rocketScene.rocket, engineManager: rocketScene.engineManager, initialPosition: [0, 15, 0])
         
-        print("🔄 Reset complete - Manual mode disabled, Auto mode active")
+        print("🔄 Reset complete - Auto mode active")
+    }
+    
+    func toggleEngine(_ id: Int) {
+        let engine = rocketScene.engineManager.engines[id]
+        if engine.isEnabled {
+            engine.disable()
+        } else {
+            engine.enable()
+        }
+        objectWillChange.send()  // Force UI update
+    }
+    
+    func resetCamera() {
+        cameraOffset = SCNVector3(0, 0, 0)
+        cameraZoom = 1.0
+        print("📹 Camera reset to default position and zoom")
     }
 }
 
@@ -795,7 +951,7 @@ struct SceneKitView: UIViewRepresentable {
     func makeUIView(context: Context) -> SCNView {
         let scnView = SCNView()
         scnView.scene = viewModel.rocketScene.scene
-        scnView.allowsCameraControl = true
+        scnView.allowsCameraControl = false  // Disabled so we can control camera programmatically
         scnView.autoenablesDefaultLighting = false
         scnView.backgroundColor = UIColor(red: 0.85, green: 0.9, blue: 0.95, alpha: 1.0)  // Bright sky blue
         scnView.delegate = context.coordinator
@@ -806,6 +962,13 @@ struct SceneKitView: UIViewRepresentable {
         
         // Show FPS stats
         scnView.showsStatistics = true
+        
+        // Add gesture recognizers for camera control
+        let panGesture = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
+        scnView.addGestureRecognizer(panGesture)
+        
+        let pinchGesture = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
+        scnView.addGestureRecognizer(pinchGesture)
         
         print("✓ SCNView configured - isPlaying: \(scnView.isPlaying), scene has \(scnView.scene?.rootNode.childNodes.count ?? 0) children")
         
@@ -851,16 +1014,19 @@ struct SceneKitView: UIViewRepresentable {
             let dt = time - lastTime
             lastUpdateTime = time
             
-            // Update controller
+            // Update controller (with differential thrust control)
             viewModel.controller.update(
                 rocket: viewModel.rocketScene.rocket,
                 target: viewModel.rocketScene.pad,
+                engineManager: viewModel.rocketScene.engineManager,
                 dt: dt
             )
             
-            // Update visual effects (particles reflect thrust level)
-            let thrustPercent = viewModel.controller.rt.thrustCmdN / viewModel.controller.cfg.maxThrust
-            viewModel.rocketScene.updatePlume(thrustPercent: thrustPercent)
+            // Update engine visuals (particles, glows, etc.)
+            viewModel.rocketScene.updateEngines(dt: Float(dt))
+            
+            // Update camera position based on camera mode
+            updateCamera()
             
             // Stream telemetry to API if in API mode
             if time - lastTelemetryTime >= telemetryInterval,
@@ -882,6 +1048,125 @@ struct SceneKitView: UIViewRepresentable {
                 self.viewModel.objectWillChange.send()
             }
         }
+        
+        func updateCamera() {
+            let camera = viewModel.rocketScene.camera
+            let rocket = viewModel.rocketScene.rocket
+            let pad = viewModel.rocketScene.pad
+            let rocketPos = rocket.presentation.position
+            let padPos = pad.position
+            
+            // Get camera offset and zoom from gestures
+            let offset = viewModel.cameraOffset
+            let zoom = viewModel.cameraZoom
+            
+            // Remove any existing constraints first
+            camera.constraints = []
+            
+            var basePosition = SCNVector3(0, 0, 0)
+            
+            switch viewModel.cameraMode {
+            case .defaultView:
+                // Original static position - overview of entire scene
+                basePosition = SCNVector3(25, 15, 25)
+                
+                // Apply zoom (move camera closer/farther)
+                let direction = SCNVector3(
+                    basePosition.x - 10,
+                    basePosition.y - 5,
+                    basePosition.z
+                )
+                camera.position = SCNVector3(
+                    10 + direction.x * zoom + offset.x,
+                    5 + direction.y * zoom + offset.y,
+                    direction.z * zoom + offset.z
+                )
+                
+                camera.eulerAngles = SCNVector3(
+                    -Float.pi / 6,  // Pitch down 30 degrees
+                    Float.pi / 4,   // Yaw 45 degrees
+                    0               // No roll
+                )
+                
+            case .engineView:
+                // Looking UP at engines from ground level, follows rocket
+                basePosition = SCNVector3(
+                    rocketPos.x - 4,    // Behind the rocket
+                    0,                  // Ground level
+                    8                   // Z offset for angle
+                )
+                
+                camera.position = SCNVector3(
+                    basePosition.x * zoom + offset.x,
+                    basePosition.y + offset.y,
+                    basePosition.z * zoom + offset.z
+                )
+                
+                // Use constraint to look at rocket's bottom (engines)
+                let lookAt = SCNLookAtConstraint(target: rocket)
+                lookAt.isGimbalLockEnabled = true
+                camera.constraints = [lookAt]
+                
+            case .followRocket:
+                // Follow rocket from behind and to the side
+                basePosition = SCNVector3(
+                    rocketPos.x - 10,   // Behind the rocket
+                    rocketPos.y + 2,    // Slightly above
+                    15                  // Z offset for perspective
+                )
+                
+                let direction = SCNVector3(-10, 2, 15)
+                camera.position = SCNVector3(
+                    rocketPos.x + direction.x * zoom + offset.x,
+                    rocketPos.y + direction.y * zoom + offset.y,
+                    direction.z * zoom + offset.z
+                )
+                
+                // Use constraint to always look at rocket
+                let lookAt = SCNLookAtConstraint(target: rocket)
+                lookAt.isGimbalLockEnabled = true
+                camera.constraints = [lookAt]
+                
+            case .padView:
+                // Static view from near the landing pad
+                basePosition = SCNVector3(
+                    padPos.x - 8,       // Behind the pad
+                    2,                  // Eye level
+                    12                  // Z offset for perspective
+                )
+                
+                let direction = SCNVector3(-8, 2, 12)
+                camera.position = SCNVector3(
+                    padPos.x + direction.x * zoom + offset.x,
+                    direction.y * zoom + offset.y,
+                    direction.z * zoom + offset.z
+                )
+                
+                // Look at a point above the pad to see rocket approach
+                camera.eulerAngles = SCNVector3(
+                    -Float.pi / 12,     // Slight downward angle
+                    Float.pi / 6,       // Angled toward pad
+                    0
+                )
+                
+            case .topDown:
+                // Bird's eye view straight down
+                let midX = (0 + padPos.x) / 2
+                basePosition = SCNVector3(midX, 35, 0)
+                
+                camera.position = SCNVector3(
+                    midX + offset.x,
+                    35 * zoom + offset.y,
+                    offset.z
+                )
+                
+                camera.eulerAngles = SCNVector3(
+                    -Float.pi / 2,      // Look straight down
+                    0,
+                    0
+                )
+            }
+        }
     }
 }
 
@@ -890,4 +1175,12 @@ struct SceneKitView: UIViewRepresentable {
 #Preview {
     RocketView()
         .frame(width: 1200, height: 800)
+}
+
+// MARK: - Array Extension for Safe Access
+
+extension Array {
+    subscript(safe index: Int) -> Element? {
+        return indices.contains(index) ? self[index] : nil
+    }
 }
