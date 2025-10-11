@@ -17,7 +17,7 @@ final class RocketScene {
     let rocket: SCNNode
     let pad: SCNNode
     let camera: SCNNode
-    let nozzle: SCNNode
+    let engineManager: EngineManager
     
     init(config: RocketConfig) {
         print("🚀 Initializing RocketScene...")
@@ -63,11 +63,11 @@ final class RocketScene {
         fill.eulerAngles = SCNVector3(-Float.pi/6, -Float.pi/3, 0)
         scene.rootNode.addChildNode(fill)
         
-        // === PAD (Landing Platform) ===
+        // === PAD (Landing Platform) - FIXED ON X-Y PLANE ===
         let padGeometry = SCNBox(width: 4.0, height: 0.3, length: 4.0, chamferRadius: 0.05)
         padGeometry.firstMaterial?.diffuse.contents = UIColor.darkGray
         pad = SCNNode(geometry: padGeometry)
-        pad.position = SCNVector3(0, -0.15, 0)
+        pad.position = SCNVector3(20, -0.15, 0)  // X=20m away, Z=0 (2D plane)
         pad.name = "pad"
         
         // Pad physics
@@ -93,7 +93,7 @@ final class RocketScene {
         rocketGeometry.materials = [rocketMaterial]
         
         rocket = SCNNode(geometry: rocketGeometry)
-        rocket.position = SCNVector3(0, 15, 0)  // Start at 15m altitude
+        rocket.position = SCNVector3(0, 15, 0)  // Start at 15m altitude, Z=0 (2D plane)
         rocket.name = "rocket"
         print("✓ Rocket created at position: \(rocket.position)")
         
@@ -113,21 +113,21 @@ final class RocketScene {
         // Higher values = harder to tip over (more stable)
         rocket.physicsBody?.momentOfInertia = SCNVector3(15.0, 3.0, 15.0)  // 3x more resistant to tipping
         
+        // === 2D PHYSICS CONSTRAINTS - LOCK Z-AXIS ===
+        // Lock Z position and prevent rotation around X and Y axes (only allow rotation around Z)
+        // This keeps the rocket in the 2D plane
+        rocket.physicsBody?.angularVelocityFactor = SCNVector3(0, 0, 1)  // Only rotate around Z-axis
+        rocket.physicsBody?.velocityFactor = SCNVector3(1, 1, 0)  // Only move in X and Y, not Z
+        
         print("✓ Rocket physics: mass=\(rocket.physicsBody?.mass ?? 0)kg, gravity=\(rocket.physicsBody?.isAffectedByGravity ?? false)")
+        print("✓ 2D constraints applied: Movement locked to X-Y plane (velocityFactor and angularVelocityFactor)")
         
         scene.rootNode.addChildNode(rocket)
         
-        // === NOZZLE (Engine) ===
-        let nozzleHeight: CGFloat = 0.5
-        let nozzleRadius: CGFloat = 0.25
-        let nozzleGeometry = SCNCone(topRadius: 0.1, bottomRadius: nozzleRadius, height: nozzleHeight)
-        nozzleGeometry.firstMaterial?.diffuse.contents = UIColor(red: 0.3, green: 0.3, blue: 0.35, alpha: 1.0)
-        nozzleGeometry.firstMaterial?.metalness.contents = 0.8
-        
-        nozzle = SCNNode(geometry: nozzleGeometry)
-        nozzle.position = SCNVector3(0, -Float(rocketHeight/2 + nozzleHeight/2), 0)
-        nozzle.name = "nozzle"
-        rocket.addChildNode(nozzle)
+        // === MULTI-ENGINE SYSTEM (Differential Thrust Control) ===
+        engineManager = EngineManager()
+        engineManager.createEngines(rocketNode: rocket, config: config)
+        print("✓ Engine system initialized with \(config.numEngines) engines")
         
         // === LANDING LEGS ===
         let legWidth: CGFloat = 0.1
@@ -157,27 +157,7 @@ final class RocketScene {
             rocket.addChildNode(leg)
         }
         
-        // === PARTICLE SYSTEM (Engine Plume) ===
-        let plume = SCNParticleSystem()
-        plume.birthRate = 0  // Start off, controlled by thrust
-        plume.particleLifeSpan = 0.4
-        plume.particleSize = 0.2
-        plume.emissionDuration = 0
-        plume.emitterShape = SCNCone(topRadius: 0.05, bottomRadius: 0.3, height: 0.4)
-        plume.particleColor = UIColor(red: 1.0, green: 0.7, blue: 0.3, alpha: 0.9)
-        plume.particleColorVariation = SCNVector4(0.1, 0.1, 0.1, 0.2)
-        plume.blendMode = .additive
-        
-        // Make particles shoot DOWNWARD (opposite of thrust direction)
-        plume.emittingDirection = SCNVector3(0, -1, 0)  // Down in local space
-        plume.particleVelocity = 12.0  // Faster for more realistic exhaust
-        plume.particleVelocityVariation = 3.0
-        plume.spreadingAngle = 20  // Wider cone
-        
-        // Add acceleration for realistic exhaust behavior
-        plume.acceleration = SCNVector3(0, -2, 0)  // Gravity-like effect on exhaust
-        
-        nozzle.addParticleSystem(plume)
+        // Note: Particle systems are now created per-engine in EngineManager
         
         // === GROUND PLANE (solid floor) ===
         let groundGeometry = SCNPlane(width: 50, height: 50)
@@ -205,22 +185,9 @@ final class RocketScene {
         print("  - Total child nodes: \(scene.rootNode.childNodes.count)")
     }
     
-    func updatePlume(thrustPercent: Float) {
-        guard let plume = nozzle.particleSystems?.first else { return }
-        
-        // Particle intensity reflects engine power
-        // Completely stop particles when thrust is zero (landed)
-        if thrustPercent <= 0.001 {
-            plume.birthRate = 0
-        } else {
-            // More particles when thrust is higher
-            let baseBirthRate: CGFloat = 80
-            plume.birthRate = baseBirthRate * CGFloat(thrustPercent)
-            
-            // Particle speed also scales with thrust
-            let baseVelocity: CGFloat = 12.0
-            plume.particleVelocity = baseVelocity * (0.5 + CGFloat(thrustPercent) * 0.5)
-        }
+    // Update all engine visuals (called from renderer)
+    func updateEngines(dt: Float) {
+        engineManager.update(dt: dt)
     }
 }
 
