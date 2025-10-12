@@ -33,11 +33,12 @@ enum CameraMode: String, CaseIterable {
 
 struct RocketView: View {
     @StateObject private var viewModel = RocketViewModel()
+    @StateObject private var apiController = APIController()
     
     var body: some View {
         ZStack {
             // SceneKit View
-            SceneKitView(viewModel: viewModel)
+            SceneKitView(viewModel: viewModel, apiController: apiController)
                 .ignoresSafeArea()
             
             // Left: Telemetry & Status
@@ -49,10 +50,19 @@ struct RocketView: View {
                 Spacer()
                 
                 // Right: Control Panel
-                controlPanel
-                    .frame(width: 320)
-                    .padding()
+                if apiController.mode == .standalone {
+                    controlPanel
+                        .frame(width: 320)
+                        .padding()
+                } else {
+                    apiControlPanel
+                        .frame(width: 320)
+                        .padding()
+                }
             }
+        }
+        .onAppear {
+            viewModel.setupAPIController(apiController)
         }
     }
     
@@ -127,9 +137,20 @@ struct RocketView: View {
                     statusRow(label: "Wind", value: "ON", color: .orange)
                 }
                 
-                let enabledCount = viewModel.rocketScene.engineManager.getEnabledEngineCount()
-                let engineStatusColor: Color = enabledCount == 3 ? .green : (enabledCount == 2 ? .yellow : .red)
-                statusRow(label: "Active Engines", value: "\(enabledCount)/3", color: engineStatusColor)
+                statusRow(label: "Stability Assist", value: "\(Int(viewModel.stabilityAssist))%", color: assistColor(viewModel.stabilityAssist))
+                
+                // API Status
+                statusRow(label: "Control Mode", value: apiController.mode.displayName, color: apiController.statusColor)
+                
+                if apiController.mode == .apiControlled {
+                    statusRow(label: "API Status", value: apiController.isConnected ? "CONNECTED" : "DISCONNECTED", color: apiController.isConnected ? .green : .red)
+                    
+                    if !apiController.lastCommandReceived.isEmpty {
+                        statusRow(label: "Last Command", value: apiController.lastCommandReceived, color: .cyan)
+                    }
+                    
+                    statusRow(label: "Commands", value: "\(apiController.commandsProcessed)", color: .blue)
+                }
             }
             
             Spacer()
@@ -236,7 +257,70 @@ struct RocketView: View {
                 
                 Divider()
                 
-                // Control Mode Toggle
+                // API Mode Toggle
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: apiController.statusIcon)
+                            .foregroundColor(apiController.statusColor)
+                        Text("Control Mode")
+                            .fontWeight(.semibold)
+                        Spacer()
+                        Text(apiController.mode.displayName)
+                            .font(.caption)
+                            .foregroundColor(apiController.statusColor)
+                    }
+                    
+                    HStack(spacing: 12) {
+                        Button(action: {
+                            Task {
+                                await apiController.switchToStandaloneMode()
+                            }
+                        }) {
+                            Text("Local")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(apiController.mode == .standalone ? Color.blue : Color.gray.opacity(0.3))
+                                .foregroundColor(apiController.mode == .standalone ? .white : .primary)
+                                .cornerRadius(6)
+                        }
+                        .disabled(apiController.mode == .standalone)
+                        
+                        Button(action: {
+                            Task {
+                                await apiController.switchToAPIMode()
+                            }
+                        }) {
+                            Text("API Mode")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(apiController.mode == .apiControlled ? Color.green : Color.gray.opacity(0.3))
+                                .foregroundColor(apiController.mode == .apiControlled ? .white : .primary)
+                                .cornerRadius(6)
+                        }
+                        .disabled(apiController.mode == .apiControlled)
+                    }
+                    
+                    if apiController.mode == .apiControlled {
+                        Text("✓ Connected to web app - Voice control active")
+                            .font(.caption2)
+                            .foregroundColor(.green)
+                    } else {
+                        Text("Tap 'API Mode' to enable voice control")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .padding()
+                .background(Color.gray.opacity(0.05))
+                .cornerRadius(8)
+                
+                Divider()
+                
+                // Stability Assist - Most Important!
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Image(systemName: viewModel.controlMode == .manual ? "hand.raised.fill" : "cpu")
@@ -245,8 +329,8 @@ struct RocketView: View {
                             .fontWeight(.semibold)
                         Spacer()
                         Picker("", selection: $viewModel.controlMode) {
-                            Text("Manual").tag(ControlMode.manual)
-                            Text("Auto").tag(ControlMode.automatic)
+                            Text("Manual").tag(ThrustControlMode.manual)
+                            Text("Auto").tag(ThrustControlMode.automatic)
                         }
                         .pickerStyle(SegmentedPickerStyle())
                         .frame(width: 150)
@@ -555,6 +639,143 @@ struct RocketView: View {
         .shadow(radius: 10)
     }
     
+    // MARK: - API Control Panel
+    
+    private var apiControlPanel: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Header
+            HStack {
+                Image(systemName: apiController.statusIcon)
+                    .foregroundColor(apiController.statusColor)
+                Text("API CONTROL")
+                    .font(.system(.title3, design: .monospaced))
+                    .fontWeight(.bold)
+            }
+            
+            Divider()
+            
+            // Connection Status
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Status")
+                        .fontWeight(.semibold)
+                    Spacer()
+                    Text(apiController.connectionStatus)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundColor(apiController.statusColor)
+                }
+                
+                Text(apiController.mode.description)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding()
+            .background(apiController.statusColor.opacity(0.1))
+            .cornerRadius(8)
+            
+            // Mode Toggle
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Control Mode")
+                    .fontWeight(.semibold)
+                
+                HStack(spacing: 12) {
+                    Button(action: {
+                        Task {
+                            await apiController.switchToStandaloneMode()
+                        }
+                    }) {
+                        HStack {
+                            Image(systemName: "ipad")
+                            Text("Standalone")
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(apiController.mode == .standalone ? Color.blue : Color.gray.opacity(0.3))
+                        .foregroundColor(apiController.mode == .standalone ? .white : .primary)
+                        .cornerRadius(8)
+                    }
+                    .disabled(apiController.mode == .standalone)
+                    
+                    Button(action: {
+                        Task {
+                            await apiController.switchToAPIMode()
+                        }
+                    }) {
+                        HStack {
+                            Image(systemName: "wifi")
+                            Text("API")
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(apiController.mode == .apiControlled ? Color.green : Color.gray.opacity(0.3))
+                        .foregroundColor(apiController.mode == .apiControlled ? .white : .primary)
+                        .cornerRadius(8)
+                    }
+                    .disabled(apiController.mode == .apiControlled)
+                }
+            }
+            .padding()
+            .background(Color.gray.opacity(0.05))
+            .cornerRadius(8)
+            
+            // API Information
+            if apiController.mode == .apiControlled {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("API Information")
+                        .fontWeight(.semibold)
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Commands Processed:")
+                            Spacer()
+                            Text("\(apiController.commandsProcessed)")
+                                .font(.system(.body, design: .monospaced))
+                                .fontWeight(.bold)
+                        }
+                        
+                        if !apiController.lastCommandReceived.isEmpty {
+                            HStack {
+                                Text("Last Command:")
+                                Spacer()
+                                Text(apiController.lastCommandReceived)
+                                    .font(.system(.caption, design: .monospaced))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                }
+                .padding()
+                .background(Color.blue.opacity(0.05))
+                .cornerRadius(8)
+            }
+            
+            Spacer()
+            
+            // Instructions
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Instructions")
+                    .fontWeight(.semibold)
+                
+                if apiController.mode == .standalone {
+                    Text("• Use manual controls above\n• Switch to API mode to enable voice control\n• All telemetry is logged locally")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("• Rocket is controlled via web app\n• Voice commands are processed remotely\n• Telemetry is streamed to database\n• Manual controls are disabled")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding()
+            .background(Color.orange.opacity(0.05))
+            .cornerRadius(8)
+        }
+        .padding()
+        .background(Color.white)
+        .cornerRadius(12)
+        .shadow(radius: 10)
+    }
+    
     // MARK: - Helper Functions
     
     private var fuelPercent: Float {
@@ -617,6 +838,12 @@ struct RocketView: View {
         else if fuelPercent < 50 { return .orange }
         else { return .green }
     }
+    
+    private func assistColor(_ value: Float) -> Color {
+        if value < 30 { return .red }      // Expert mode - difficult
+        else if value < 60 { return .orange }  // Moderate assist
+        else { return .green }             // Easy mode
+    }
 }
 
 // MARK: - View Model
@@ -626,7 +853,11 @@ class RocketViewModel: ObservableObject {
         didSet { controller.cfg.windEnabled = windEnabled }
     }
     
-    @Published var controlMode: ControlMode = .automatic {
+    @Published var stabilityAssist: Float = 100.0 {
+        didSet { controller.cfg.stabilityAssist = stabilityAssist }
+    }
+    
+    @Published var controlMode: ThrustControlMode = .automatic {
         didSet {
             controller.rt.controlMode = controlMode
             if controlMode == .manual {
@@ -690,15 +921,21 @@ class RocketViewModel: ObservableObject {
         // Sync initial values
         windEnabled = controller.cfg.windEnabled
         engineMaxThrust = controller.cfg.engineMaxThrust
+        stabilityAssist = controller.cfg.stabilityAssist
         // Enable fuel burning visual effect for auto mode by default
         rocketScene.engineManager.setAllFuelBurning(enabled: controlMode == .automatic)
         print("✓ RocketViewModel initialized")
         print("🔥 Fuel burning visual effect: \(controlMode == .automatic ? "ON (Auto mode)" : "OFF (Manual mode)")")
     }
     
+    func setupAPIController(_ apiController: APIController) {
+        apiController.setRocketController(controller)
+        apiController.setRocketScene(rocketScene)
+    }
+    
     func resetSimulation() {
         // Switch to auto mode and reset
-        controlMode = .automatic
+        controlMode = ThrustControlMode.automatic
         manualEngineThrusts = [0, 0, 0]
         
         controller.reset(rocket: rocketScene.rocket, engineManager: rocketScene.engineManager, initialPosition: [-10, 25, 0])
@@ -731,6 +968,7 @@ class RocketViewModel: ObservableObject {
 
 struct SceneKitView: UIViewRepresentable {
     @ObservedObject var viewModel: RocketViewModel
+    @ObservedObject var apiController: APIController
     
     func makeUIView(context: Context) -> SCNView {
         let scnView = SCNView()
@@ -764,7 +1002,9 @@ struct SceneKitView: UIViewRepresentable {
     }
     
     func makeCoordinator() -> Coordinator {
-        Coordinator(viewModel: viewModel)
+        let coordinator = Coordinator(viewModel: viewModel)
+        coordinator.setAPIController(apiController)
+        return coordinator
     }
     
     // MARK: - Coordinator (Scene Renderer Delegate)
@@ -772,54 +1012,18 @@ struct SceneKitView: UIViewRepresentable {
     class Coordinator: NSObject, SCNSceneRendererDelegate {
         let viewModel: RocketViewModel
         var lastUpdateTime: TimeInterval?
-        var lastPanLocation: CGPoint?
+        var apiController: APIController?
+        
+        // Telemetry streaming throttle
+        private var lastTelemetryTime: TimeInterval = 0
+        private let telemetryInterval: TimeInterval = 0.1 // 10 Hz
         
         init(viewModel: RocketViewModel) {
             self.viewModel = viewModel
         }
         
-        // MARK: - Gesture Handlers
-        
-        @objc func handlePan(_ gesture: UIPanGestureRecognizer) {
-            let translation = gesture.translation(in: gesture.view)
-            
-            switch gesture.state {
-            case .began:
-                lastPanLocation = .zero
-                
-            case .changed:
-                guard let lastLocation = lastPanLocation else { return }
-                
-                // Calculate delta from last position
-                let deltaX = Float(translation.x - lastLocation.x)
-                let deltaY = Float(translation.y - lastLocation.y)
-                
-                // Apply camera offset (scale based on zoom)
-                let sensitivity: Float = 0.05 * viewModel.cameraZoom
-                viewModel.cameraOffset.x += deltaX * sensitivity
-                viewModel.cameraOffset.y -= deltaY * sensitivity  // Invert Y for natural feel
-                
-                lastPanLocation = translation
-                
-            case .ended, .cancelled:
-                lastPanLocation = nil
-                
-            default:
-                break
-            }
-        }
-        
-        @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {
-            switch gesture.state {
-            case .changed:
-                let scale = Float(gesture.scale)
-                // Update zoom (clamp between 0.5x and 3x)
-                viewModel.cameraZoom = max(0.5, min(3.0, viewModel.cameraZoom / scale))
-                gesture.scale = 1.0  // Reset scale for next delta
-                
-            default:
-                break
-            }
+        func setAPIController(_ controller: APIController) {
+            self.apiController = controller
         }
         
         func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
@@ -845,6 +1049,27 @@ struct SceneKitView: UIViewRepresentable {
             
             // Update camera position based on camera mode
             updateCamera()
+            
+            // Stream telemetry to API if in API mode
+            if time - lastTelemetryTime >= telemetryInterval {
+                if let apiController = apiController {
+                    lastTelemetryTime = time
+                    
+                    let coordinates = viewModel.rocketScene.rocket.presentation.simdPosition
+                    let engines = viewModel.rocketScene.engineManager.engines
+                    
+                    Task { @MainActor in
+                        print("📡 Streaming telemetry - Mode: \(apiController.mode), Connected: \(apiController.isConnected)")
+                        
+                        await apiController.streamTelemetry(
+                            from: viewModel.controller.rt,
+                            config: viewModel.controller.cfg,
+                            coordinates: coordinates,
+                            engines: engines
+                        )
+                    }
+                }
+            }
             
             // Force SwiftUI update for telemetry
             DispatchQueue.main.async {
@@ -968,6 +1193,37 @@ struct SceneKitView: UIViewRepresentable {
                     0,
                     0
                 )
+            }
+        }
+        
+        // MARK: - Gesture Handlers
+        
+        @objc func handlePan(_ gesture: UIPanGestureRecognizer) {
+            let translation = gesture.translation(in: gesture.view)
+            
+            switch gesture.state {
+            case .changed:
+                // Update camera offset based on pan
+                let sensitivity: Float = 0.01
+                viewModel.cameraOffset.x += Float(translation.x) * sensitivity
+                viewModel.cameraOffset.y -= Float(translation.y) * sensitivity
+                gesture.setTranslation(.zero, in: gesture.view)
+                
+            default:
+                break
+            }
+        }
+        
+        @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+            switch gesture.state {
+            case .changed:
+                // Update camera zoom
+                viewModel.cameraZoom *= Float(gesture.scale)
+                viewModel.cameraZoom = clamp(viewModel.cameraZoom, min: 0.5, max: 3.0)
+                gesture.scale = 1.0
+                
+            default:
+                break
             }
         }
     }

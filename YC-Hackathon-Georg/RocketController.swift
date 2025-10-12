@@ -144,11 +144,12 @@ final class RocketController {
             }
         }
         
-        // Periodic status
-        let logInterval = altitude < 2.0 ? 20 : 60
-        if frameCount % logInterval == 0 {
-            let totalThrust = engineManager.getTotalThrust()
-            print("🚀 Frame \(frameCount): Alt=\(String(format: "%.2f", altitude))m, X=\(String(format: "%.2f", rocketPos.x))m, Vz=\(String(format: "%.2f", velocity.y))m/s, Vx=\(String(format: "%.2f", velocity.x))m/s, Thrust=\(String(format: "%.0f", totalThrust))N")
+        // === FUEL CONSUMPTION ===
+        if rt.phase != .landed {
+            let totalThrust = rt.totalThrustCmd
+            let mdot = max(0, totalThrust) / (cfg.isp * cfg.g0)
+            rt.fuelMass = max(0, rt.fuelMass - mdot * dtf)
+            body.mass = CGFloat(cfg.dryMass + rt.fuelMass)
         }
     }
     
@@ -338,41 +339,23 @@ final class RocketController {
         }
     }
     
-    // MARK: - Desired Vertical Velocity
+    // MARK: - Desired Vertical Velocity (Trajectory Library Integration)
     
-    private func computeDesiredVerticalVelocity(altitude: Float) -> Float {
-        switch rt.phase {
-        case .boostback:
-            // Moderate descent while focusing on lateral movement
-            return -1.5
-            
-        case .entry:
-            // Progressive slowdown based on altitude
-            if altitude > 8.0 {
-                return -2.0  // Fast descent
-            } else if altitude > 5.0 {
-                return -1.2  // Slowing down
-            } else {
-                return -0.8  // Gentle descent
-            }
-            
-        case .landing:
-            // Slow, controlled descent
-            if altitude > 3.0 {
-                return -0.8
-            } else if altitude > 1.5 {
-                return -0.5
-            } else {
-                return -0.3
-            }
-            
-        case .touchdown:
-            // Very gentle final approach
-            return -0.15
-            
-        case .landed:
-            return 0
-        }
+    private func computeDesiredVerticalVelocity(altitude: Float, verticalSpeed: Float, lateralDistance: Float, tiltAngle: Float) -> Float {
+        // Calculate fuel percentage
+        let fuelPercent = (rt.fuelMass / cfg.fuelMass0) * 100.0
+        
+        // Use trajectory library to get target vertical velocity
+        let targetVz = rt.trajectoryGuidance.getTarget(
+            altitude: altitude,
+            verticalSpeed: verticalSpeed,
+            lateralError: lateralDistance,
+            tiltAngle: tiltAngle,
+            fuelPercent: fuelPercent,
+            phase: rt.phase
+        ).targetVz
+        
+        return targetVz
     }
     
     // MARK: - Apply Engine Forces

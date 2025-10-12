@@ -9,9 +9,9 @@ import Foundation
 import simd
 import SceneKit
 
-// MARK: - Control Mode Enum
+// MARK: - Thrust Control Mode Enum
 
-enum ControlMode: String {
+enum ThrustControlMode: String {
     case manual     // User controls engines directly
     case automatic  // PID/control system manages engines
 }
@@ -68,6 +68,10 @@ struct RocketConfig {
     
     // Stability Assist: 0 = no help (hardcore), 100 = max stabilization (always recovers)
     var stabilityAssist: Float = 100.0  // Default: maximum help for beginners
+    
+    // Trajectory Profile Selection
+    var trajectoryProfile: String = "balanced"  // conservative, balanced, aggressive, fuel_efficient
+    var landingAggressiveness: Float = 50.0    // 0-100% speed multiplier for descent
 }
 
 // MARK: - Rocket Runtime State
@@ -76,7 +80,7 @@ final class RocketRuntime {
     var fuelMass: Float
     var phase: Phase = .boostback
     var lastUpdate: TimeInterval?
-    var controlMode: ControlMode = .automatic
+    var controlMode: ThrustControlMode = .automatic
     var hasJustLanded: Bool = false  // Flag to trigger fuel burning disable
     
     // Engine state (for differential thrust control)
