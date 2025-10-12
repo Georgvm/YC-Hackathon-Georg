@@ -1040,17 +1040,23 @@ struct SceneKitView: UIViewRepresentable {
             updateCamera()
             
             // Stream telemetry to API if in API mode
-            if time - lastTelemetryTime >= telemetryInterval,
-               let apiController = apiController {
-                lastTelemetryTime = time
-                
-                let coordinates = viewModel.rocketScene.rocket.presentation.simdPosition
-                Task {
-                    await apiController.streamTelemetry(
-                        from: viewModel.controller.rt,
-                        config: viewModel.controller.cfg,
-                        coordinates: coordinates
-                    )
+            if time - lastTelemetryTime >= telemetryInterval {
+                if let apiController = apiController {
+                    lastTelemetryTime = time
+                    
+                    let coordinates = viewModel.rocketScene.rocket.presentation.simdPosition
+                    let engines = viewModel.rocketScene.engineManager.engines
+                    
+                    Task { @MainActor in
+                        print("📡 Streaming telemetry - Mode: \(apiController.mode), Connected: \(apiController.isConnected)")
+                        
+                        await apiController.streamTelemetry(
+                            from: viewModel.controller.rt,
+                            config: viewModel.controller.cfg,
+                            coordinates: coordinates,
+                            engines: engines
+                        )
+                    }
                 }
             }
             

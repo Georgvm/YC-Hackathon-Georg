@@ -173,7 +173,7 @@
 
     .telemetry-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 0.75rem;
 
       .telemetry-item {
@@ -202,6 +202,65 @@
         }
       }
     }
+
+    .engine-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+
+      .engine-item {
+        padding: 0.75rem;
+        background: var(--Neutral-20);
+        border-radius: 6px;
+
+        .engine-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 0.5rem;
+
+          .engine-name {
+            font-size: 0.75rem;
+            color: var(--Neutral-60);
+            text-transform: uppercase;
+            font-weight: 600;
+          }
+
+          .engine-status {
+            font-size: 0.65rem;
+            font-weight: 700;
+          }
+        }
+
+        .engine-thrust {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: var(--Neutral-90);
+          font-family: 'Courier New', monospace;
+          margin-bottom: 0.25rem;
+        }
+
+        .engine-detail {
+          font-size: 0.7rem;
+          color: var(--Neutral-60);
+          font-family: 'Courier New', monospace;
+          margin-bottom: 0.5rem;
+        }
+
+        .engine-bar {
+          height: 6px;
+          background: var(--Neutral-30);
+          border-radius: 3px;
+          overflow: hidden;
+
+          .engine-bar-fill {
+            height: 100%;
+            transition: width 0.1s ease-out;
+            border-radius: 3px;
+          }
+        }
+      }
+    }
   }
 
   .no-telemetry {
@@ -209,6 +268,17 @@
     text-align: center;
     color: var(--Neutral-60);
     font-style: italic;
+  }
+
+  .no-engine-data {
+    padding: 2rem;
+    text-align: center;
+    color: var(--Neutral-60);
+    
+    p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
   }
 
   .instructions {
@@ -231,10 +301,28 @@
   }
 }
 
+@media (max-width: 1024px) {
+  .rocket-control {
+    .telemetry-panel {
+      .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .engine-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+}
+
 @media (max-width: 600px) {
   .rocket-control {
     .telemetry-panel {
       .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .engine-grid {
         grid-template-columns: 1fr;
       }
     }

@@ -14,6 +14,8 @@ import Combine
 struct TelemetryData: Codable {
     let altitude: Float
     let verticalSpeed: Float
+    let horizontalSpeed: Float         // X-axis velocity
+    let horizontalPosition: Float      // X position relative to pad
     let tiltAngle: Float
     let lateralError: Float
     let thrust: Float
@@ -26,11 +28,21 @@ struct TelemetryData: Codable {
     let fuelMass: Float
     let dryMass: Float
     let fuelPercentage: Float
+    let engines: [EngineData]          // Detailed per-engine telemetry
+    let controlMode: String            // "manual" or "automatic"
     
     struct Coordinates: Codable {
         let x: Float
         let y: Float
         let z: Float
+    }
+    
+    struct EngineData: Codable {
+        let id: Int
+        let currentThrust: Float
+        let targetThrust: Float
+        let isEnabled: Bool
+        let thrustPercent: Float
     }
 }
 
@@ -248,6 +260,17 @@ class ConvexClient: ObservableObject {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             
+            // Build engines array for JSON
+            let enginesData = data.engines.map { engine in
+                [
+                    "id": engine.id,
+                    "currentThrust": engine.currentThrust,
+                    "targetThrust": engine.targetThrust,
+                    "isEnabled": engine.isEnabled,
+                    "thrustPercent": engine.thrustPercent
+                ] as [String: Any]
+            }
+            
             let body: [String: Any] = [
                 "path": "rocket:streamTelemetry",
                 "args": [
@@ -255,6 +278,8 @@ class ConvexClient: ObservableObject {
                     "telemetryData": [
                         "altitude": data.altitude,
                         "verticalSpeed": data.verticalSpeed,
+                        "horizontalSpeed": data.horizontalSpeed,           // NEW
+                        "horizontalPosition": data.horizontalPosition,     // NEW
                         "tiltAngle": data.tiltAngle,
                         "lateralError": data.lateralError,
                         "thrust": data.thrust,
@@ -270,18 +295,26 @@ class ConvexClient: ObservableObject {
                         "currentMass": data.currentMass,
                         "fuelMass": data.fuelMass,
                         "dryMass": data.dryMass,
-                        "fuelPercentage": data.fuelPercentage
+                        "fuelPercentage": data.fuelPercentage,
+                        "engines": enginesData,                            // NEW
+                        "controlMode": data.controlMode                    // NEW
                     ]
                 ]
             ]
             
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             
-            let (_, response) = try await urlSession.data(for: request)
+            let (responseData, response) = try await urlSession.data(for: request)
             
-            if let httpResponse = response as? HTTPURLResponse,
-               httpResponse.statusCode != 200 {
-                print("⚠️ Telemetry upload failed: \(httpResponse.statusCode)")
+            if let httpResponse = response as? HTTPURLResponse {
+                if httpResponse.statusCode == 200 {
+                    print("✅ Telemetry sent successfully")
+                } else {
+                    print("⚠️ Telemetry upload failed: \(httpResponse.statusCode)")
+                    if let responseStr = String(data: responseData, encoding: .utf8) {
+                        print("   Response: \(responseStr)")
+                    }
+                }
             }
             
         } catch {
@@ -581,10 +614,23 @@ class ConvexClient: ObservableObject {
     }
     
     // Convert rocket runtime data to telemetry format
-    func createTelemetryData(from runtime: RocketRuntime, config: RocketConfig, coordinates: simd_float3) -> TelemetryData {
+    func createTelemetryData(from runtime: RocketRuntime, config: RocketConfig, coordinates: simd_float3, engines: [Engine]) -> TelemetryData {
+        // Build detailed engine data
+        let engineData = engines.enumerated().map { (idx, engine) in
+            TelemetryData.EngineData(
+                id: engine.id,
+                currentThrust: engine.currentThrust,
+                targetThrust: engine.targetThrust,
+                isEnabled: engine.isEnabled,
+                thrustPercent: (engine.currentThrust / engine.maxThrust) * 100
+            )
+        }
+        
         return TelemetryData(
             altitude: runtime.altitude,
             verticalSpeed: runtime.verticalSpeed,
+            horizontalSpeed: runtime.horizontalSpeed,
+            horizontalPosition: runtime.horizontalPos,
             tiltAngle: runtime.tiltDeg,
             lateralError: runtime.lateralError,
             thrust: runtime.totalThrustCmd,
@@ -600,7 +646,9 @@ class ConvexClient: ObservableObject {
             currentMass: config.dryMass + runtime.fuelMass,
             fuelMass: runtime.fuelMass,
             dryMass: config.dryMass,
-            fuelPercentage: (runtime.fuelMass / config.fuelMass0) * 100
+            fuelPercentage: (runtime.fuelMass / config.fuelMass0) * 100,
+            engines: engineData,
+            controlMode: runtime.controlMode.rawValue
         )
     }
 }

@@ -269,6 +269,53 @@ class APIController: ObservableObject {
                 print("⚠️ Missing 'level' parameter")
             }
             
+        case "set_engine_thrust":
+            // Set individual engine thrust (manual mode only)
+            if let engineIdValue = parameters["engine_id"], let thrustValue = parameters["thrust"] {
+                let engineId = Int(extractNumericValue(engineIdValue))
+                let thrust = Float(extractNumericValue(thrustValue))
+                
+                if engineId >= 0 && engineId < controller.cfg.numEngines {
+                    let clampedThrust = clamp(thrust, min: 0, max: controller.cfg.engineMaxThrust)
+                    controller.rt.manualEngineThrusts[engineId] = clampedThrust
+                    print("🔥 Engine \(engineId) thrust set to \(clampedThrust)N via API")
+                } else {
+                    print("⚠️ Invalid engine ID: \(engineId). Valid range: 0-\(controller.cfg.numEngines - 1)")
+                }
+            } else {
+                print("⚠️ Missing 'engine_id' or 'thrust' parameter")
+            }
+            
+        case "disable_engine":
+            if let engineIdValue = parameters["engine_id"],
+               let scene = rocketScene {
+                let engineId = Int(extractNumericValue(engineIdValue))
+                
+                if engineId >= 0 && engineId < controller.cfg.numEngines {
+                    scene.engineManager.engines[engineId].isEnabled = false
+                    print("🚫 Engine \(engineId) disabled via API")
+                } else {
+                    print("⚠️ Invalid engine ID: \(engineId)")
+                }
+            } else {
+                print("⚠️ Missing 'engine_id' parameter or scene not available")
+            }
+            
+        case "enable_engine":
+            if let engineIdValue = parameters["engine_id"],
+               let scene = rocketScene {
+                let engineId = Int(extractNumericValue(engineIdValue))
+                
+                if engineId >= 0 && engineId < controller.cfg.numEngines {
+                    scene.engineManager.engines[engineId].isEnabled = true
+                    print("✅ Engine \(engineId) enabled via API")
+                } else {
+                    print("⚠️ Invalid engine ID: \(engineId)")
+                }
+            } else {
+                print("⚠️ Missing 'engine_id' parameter or scene not available")
+            }
+            
         default:
             print("⚠️ Unknown parameter adjustment: \(command.command)")
         }
@@ -292,15 +339,22 @@ class APIController: ObservableObject {
     
     // MARK: - Telemetry Streaming
     
-    func streamTelemetry(from runtime: RocketRuntime, config: RocketConfig, coordinates: simd_float3) async {
-        guard mode == .apiControlled && isConnected else { return }
+    func streamTelemetry(from runtime: RocketRuntime, config: RocketConfig, coordinates: simd_float3, engines: [Engine]) async {
+        guard mode == .apiControlled && isConnected else { 
+            print("⚠️ Telemetry blocked - Mode: \(mode), Connected: \(isConnected)")
+            return 
+        }
+        
+        print("📊 Creating telemetry data with \(engines.count) engines")
         
         let telemetryData = convexClient.createTelemetryData(
             from: runtime,
             config: config,
-            coordinates: coordinates
+            coordinates: coordinates,
+            engines: engines
         )
         
+        print("📤 Sending telemetry to Convex...")
         await convexClient.sendTelemetry(telemetryData)
     }
     

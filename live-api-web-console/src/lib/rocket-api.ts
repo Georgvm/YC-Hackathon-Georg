@@ -3,12 +3,22 @@
  * Handles communication with Convex backend for rocket simulation control
  */
 
+export interface EngineData {
+  id: number;
+  currentThrust: number;
+  targetThrust: number;
+  isEnabled: boolean;
+  thrustPercent: number;
+}
+
 export interface RocketTelemetry {
   altitude: number;
   verticalSpeed: number;
+  horizontalSpeed: number;           // X-axis velocity
+  horizontalPosition: number;        // X position relative to pad
   tiltAngle: number;
   thrust: number;
-  phase: 'approach' | 'descend' | 'hover' | 'touchdown' | 'landed' | 'crashed';
+  phase: 'boostback' | 'entry' | 'landing' | 'touchdown' | 'landed';
   fuelPercentage: number;
   currentMass: number;
   coordinates: {
@@ -16,6 +26,9 @@ export interface RocketTelemetry {
     y: number;
     z: number;
   };
+  engines: EngineData[];            // Detailed per-engine telemetry
+  controlMode: string;              // "manual" or "automatic"
+  lateralError: number;
 }
 
 export interface RocketCommand {
@@ -220,6 +233,80 @@ export class RocketAPI {
     }
   }
 
+  // Engine Control (Multi-Engine System)
+  async setEngineThrust(engineId: number, thrust: number): Promise<string> {
+    if (engineId < 0 || engineId > 2) {
+      return 'Invalid engine ID. Valid range: 0 (left), 1 (center), 2 (right)';
+    }
+    
+    thrust = Math.max(0, Math.min(3000, thrust)); // Clamp to per-engine max
+    await this.sendCommand('parameter_adjustment', 'set_engine_thrust', { engine_id: engineId, thrust });
+    
+    const engineNames = ['left', 'center', 'right'];
+    return `${engineNames[engineId]} engine thrust set to ${thrust}N.`;
+  }
+
+  async disableEngine(engineId: number): Promise<string> {
+    if (engineId < 0 || engineId > 2) {
+      return 'Invalid engine ID. Valid range: 0-2';
+    }
+    
+    await this.sendCommand('parameter_adjustment', 'disable_engine', { engine_id: engineId });
+    
+    const engineNames = ['Left', 'Center', 'Right'];
+    return `${engineNames[engineId]} engine disabled - simulating engine failure!`;
+  }
+
+  async enableEngine(engineId: number): Promise<string> {
+    if (engineId < 0 || engineId > 2) {
+      return 'Invalid engine ID. Valid range: 0-2';
+    }
+    
+    await this.sendCommand('parameter_adjustment', 'enable_engine', { engine_id: engineId });
+    
+    const engineNames = ['Left', 'Center', 'Right'];
+    return `${engineNames[engineId]} engine re-enabled.`;
+  }
+
+  async getEngineStatus(): Promise<any> {
+    if (!this.sessionId) {
+      throw new Error('No active session');
+    }
+
+    const telemetry = await this.getTelemetryRaw();
+    if (!telemetry) {
+      return { status: 'no_data', message: 'No telemetry data available.' };
+    }
+
+    // Handle both old and new telemetry formats
+    if (!telemetry.engines || telemetry.engines.length === 0) {
+      return {
+        status: 'legacy_data',
+        total_thrust: telemetry.thrust.toFixed(0) + 'N',
+        control_mode: telemetry.controlMode || 'automatic',
+        message: 'Engine data not available from this session. Restart iOS app to get per-engine telemetry.'
+      };
+    }
+
+    const engineNames = ['left', 'center', 'right'];
+    const enginesActive = telemetry.engines.filter(e => e.isEnabled).length;
+    
+    return {
+      engines: telemetry.engines.map((engine, idx) => ({
+        id: engine.id,
+        name: engineNames[idx],
+        current_thrust: engine.currentThrust.toFixed(0) + 'N',
+        target_thrust: engine.targetThrust.toFixed(0) + 'N',
+        enabled: engine.isEnabled,
+        thrust_percent: engine.thrustPercent.toFixed(1) + '%'
+      })),
+      total_thrust: telemetry.thrust.toFixed(0) + 'N',
+      control_mode: telemetry.controlMode || 'automatic',
+      engines_active: enginesActive + '/3',
+      summary: `Engines: L=${telemetry.engines[0].currentThrust.toFixed(0)}N (${telemetry.engines[0].isEnabled ? 'ON' : 'OFF'}), C=${telemetry.engines[1].currentThrust.toFixed(0)}N (${telemetry.engines[1].isEnabled ? 'ON' : 'OFF'}), R=${telemetry.engines[2].currentThrust.toFixed(0)}N (${telemetry.engines[2].isEnabled ? 'ON' : 'OFF'}). Mode: ${telemetry.controlMode || 'automatic'}`
+    };
+  }
+
   // Telemetry
   async getTelemetry(): Promise<any> {
     if (!this.sessionId) {
@@ -243,15 +330,33 @@ export class RocketAPI {
         };
       }
 
-      // Return structured data that Gemini can interpret
+      // Return structured data that Gemini can interpret (with null safety)
+      const enginesActive = telemetry.engines ? telemetry.engines.filter(e => e.isEnabled).length : 3;
+      const controlMode = telemetry.controlMode || 'automatic';
+      
       const result = {
         altitude_meters: telemetry.altitude.toFixed(1),
         vertical_speed_mps: telemetry.verticalSpeed.toFixed(1),
+        horizontal_speed_mps: (telemetry.horizontalSpeed || 0).toFixed(1),
+        horizontal_position_meters: (telemetry.horizontalPosition || 0).toFixed(1),
         flight_phase: telemetry.phase,
         fuel_percent: telemetry.fuelPercentage.toFixed(0),
         tilt_angle_degrees: telemetry.tiltAngle.toFixed(1),
         thrust_newtons: telemetry.thrust.toFixed(0),
-        summary: `Altitude ${telemetry.altitude.toFixed(1)}m, speed ${Math.abs(telemetry.verticalSpeed).toFixed(1)}m/s, phase ${telemetry.phase}, fuel ${telemetry.fuelPercentage.toFixed(0)}%, tilt ${telemetry.tiltAngle.toFixed(1)}°`
+        control_mode: controlMode,
+        engines: telemetry.engines ? telemetry.engines.map((e, idx) => ({
+          name: ['left', 'center', 'right'][idx],
+          current_thrust: e.currentThrust.toFixed(0) + 'N',
+          target_thrust: e.targetThrust.toFixed(0) + 'N',
+          enabled: e.isEnabled,
+          percent: e.thrustPercent.toFixed(1) + '%'
+        })) : [
+          { name: 'left', current_thrust: '0N', target_thrust: '0N', enabled: true, percent: '0%' },
+          { name: 'center', current_thrust: '0N', target_thrust: '0N', enabled: true, percent: '0%' },
+          { name: 'right', current_thrust: '0N', target_thrust: '0N', enabled: true, percent: '0%' }
+        ],
+        engines_active: enginesActive + '/3',
+        summary: `Altitude ${telemetry.altitude.toFixed(1)}m, speed ${Math.abs(telemetry.verticalSpeed).toFixed(1)}m/s, phase ${telemetry.phase}, fuel ${telemetry.fuelPercentage.toFixed(0)}%, ${controlMode} mode, engines: ${enginesActive}/3 active`
       };
 
       console.log('getTelemetry: Formatted result', result);

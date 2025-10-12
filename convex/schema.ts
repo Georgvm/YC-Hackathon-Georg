@@ -15,6 +15,8 @@ export default defineSchema({
     timestamp: v.number(),
     altitude: v.number(),
     verticalSpeed: v.number(),
+    horizontalSpeed: v.optional(v.number()),        // X-axis velocity (NEW - optional for backward compat)
+    horizontalPosition: v.optional(v.number()),     // X position relative to pad (NEW - optional)
     tiltAngle: v.number(),
     lateralError: v.number(),
     thrust: v.number(),
@@ -32,6 +34,15 @@ export default defineSchema({
     fuelMass: v.number(),
     dryMass: v.number(),
     fuelPercentage: v.number(),
+    // Multi-engine detailed telemetry (NEW - optional for backward compatibility)
+    engines: v.optional(v.array(v.object({
+      id: v.number(),
+      currentThrust: v.number(),
+      targetThrust: v.number(),
+      isEnabled: v.boolean(),
+      thrustPercent: v.number(),
+    }))),
+    controlMode: v.optional(v.string()),              // "manual" or "automatic" (NEW - optional)
   }).index("by_session_time", ["sessionId", "timestamp"]),
   
   commands: defineTable({

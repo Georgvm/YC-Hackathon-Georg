@@ -154,6 +154,8 @@ export const streamTelemetry = mutation({
     telemetryData: v.object({
       altitude: v.number(),
       verticalSpeed: v.number(),
+      horizontalSpeed: v.optional(v.number()),        // NEW
+      horizontalPosition: v.optional(v.number()),     // NEW
       tiltAngle: v.number(),
       lateralError: v.number(),
       thrust: v.number(),
@@ -170,6 +172,14 @@ export const streamTelemetry = mutation({
       fuelMass: v.number(),
       dryMass: v.number(),
       fuelPercentage: v.number(),
+      engines: v.optional(v.array(v.object({     // NEW - Per-engine telemetry
+        id: v.number(),
+        currentThrust: v.number(),
+        targetThrust: v.number(),
+        isEnabled: v.boolean(),
+        thrustPercent: v.number(),
+      }))),
+      controlMode: v.optional(v.string()),            // NEW
     }),
   },
   handler: async (ctx, args) => {

@@ -161,6 +161,65 @@ export function getRocketToolDeclarations(): FunctionDeclaration[] {
         required: ["level"],
       },
     },
+    {
+      name: "set_engine_thrust",
+      description:
+        "Set individual engine thrust (manual mode). Use when user says: 'set left engine to X', 'increase right engine', 'throttle center engine'. Engines: 0=left, 1=center, 2=right. Useful for asymmetric thrust control.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          engine_id: {
+            type: Type.NUMBER,
+            description: "Engine ID: 0 (left), 1 (center), 2 (right)",
+          },
+          thrust: {
+            type: Type.NUMBER,
+            description: "Thrust in Newtons (0-3000 per engine)",
+          },
+        },
+        required: ["engine_id", "thrust"],
+      },
+    },
+    {
+      name: "disable_engine",
+      description:
+        "Disable an engine to simulate engine failure. Use when user says: 'disable left engine', 'simulate engine failure', 'turn off center engine'. Creates realistic failure scenario requiring differential thrust control.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          engine_id: {
+            type: Type.NUMBER,
+            description: "Engine ID: 0 (left), 1 (center), 2 (right)",
+          },
+        },
+        required: ["engine_id"],
+      },
+    },
+    {
+      name: "enable_engine",
+      description:
+        "Re-enable a disabled engine. Use when user says: 'enable left engine', 'restore engine', 'turn on center engine'. Restores engine to operational status.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          engine_id: {
+            type: Type.NUMBER,
+            description: "Engine ID: 0 (left), 1 (center), 2 (right)",
+          },
+        },
+        required: ["engine_id"],
+      },
+    },
+    {
+      name: "get_engine_status",
+      description:
+        "Get detailed status of all three engines. Use when user asks: 'how are the engines?', 'engine status', 'which engines are working?'. Returns per-engine thrust and enabled state.",
+      parameters: {
+        type: Type.OBJECT,
+        properties: {},
+        required: [],
+      },
+    },
   ];
 }
 
@@ -227,6 +286,22 @@ export async function executeRocketFunction(
         result = await rocketAPI.setLandingAggressiveness(args.level);
         break;
 
+      case "set_engine_thrust":
+        result = await rocketAPI.setEngineThrust(args.engine_id, args.thrust);
+        break;
+
+      case "disable_engine":
+        result = await rocketAPI.disableEngine(args.engine_id);
+        break;
+
+      case "enable_engine":
+        result = await rocketAPI.enableEngine(args.engine_id);
+        break;
+
+      case "get_engine_status":
+        result = await rocketAPI.getEngineStatus();
+        break;
+
       default:
         throw new Error(`Unknown function: ${functionName}`);
     }
@@ -264,12 +339,16 @@ Available controls:
 - Start/abort landing sequences
 - Adjust stability assist (0-100%, where 100% is easiest)
 - Set hover height (2-8 meters)
-- Adjust max thrust (5000-12000 Newtons)
+- Adjust max thrust (5000-12000 Newtons total)
 - Toggle wind effects
 - Switch between manual and automatic control
 - Select landing profile (conservative, balanced, aggressive, fuel_efficient)
 - Adjust landing aggressiveness (0-100% speed)
 - Get telemetry data
+- MULTI-ENGINE CONTROL (3 engines: left, center, right):
+  * Set individual engine thrust (0-3000N per engine)
+  * Disable/enable engines (simulate failures)
+  * Get detailed engine status
 
 When users ask questions, use get_telemetry first to give accurate status updates.
 Be enthusiastic about space and rockets! Keep responses brief and conversational - this is voice-based interaction.
@@ -304,5 +383,15 @@ User: "Use conservative landing"
 You: Call set_landing_profile("conservative") → "Conservative profile selected - we'll take it slow and safe."
 
 User: "Land faster"
-You: Call set_landing_aggressiveness(80) → "Landing aggressiveness set to 80% - fast descent mode activated!"`;
+You: Call set_landing_aggressiveness(80) → "Landing aggressiveness set to 80% - fast descent mode activated!"
+
+Engine Control Examples:
+User: "Disable the left engine"
+You: Call disable_engine(0) → "Left engine disabled - simulating engine failure! The rocket will compensate with differential thrust."
+
+User: "How are the engines?"
+You: Call get_engine_status() → "Engine status: Left 2800N (enabled), Center 3000N (enabled), Right 2900N (enabled). Total 8700N. Mode: automatic"
+
+User: "Set right engine to 2500 newtons"
+You: Call set_engine_thrust(2, 2500) → "Right engine thrust set to 2500N."`;
 
