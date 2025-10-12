@@ -252,7 +252,7 @@ class APIController: ObservableObject {
         case "set_landing_profile":
             if let profileName = parameters["profile"] as? String {
                 controller.cfg.trajectoryProfile = profileName
-                controller.rt.trajectoryGuidance.setProfile(profileName)
+                // Note: Trajectory guidance system not available in this version
                 print("📊 Landing profile set to '\(profileName)' via API")
             } else {
                 print("⚠️ Missing or invalid 'profile' parameter")
@@ -263,7 +263,7 @@ class APIController: ObservableObject {
                 let level = extractNumericValue(levelValue)
                 let clampedLevel = Float(max(0, min(100, level)))
                 controller.cfg.landingAggressiveness = clampedLevel
-                controller.rt.trajectoryGuidance.setAggressiveness(clampedLevel)
+                // Note: Trajectory guidance system not available in this version
                 print("📊 Landing aggressiveness set to \(clampedLevel)% via API")
             } else {
                 print("⚠️ Missing 'level' parameter")
