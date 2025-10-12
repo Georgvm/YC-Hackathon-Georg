@@ -55,10 +55,10 @@ struct RocketConfig {
     var gustTime: Float = 4.0         // s characteristic gust period
     var windEnabled: Bool = false     // OFF by default - toggle for wind effects
     
-    // Controllers (tune live) - REDUCED for stability
-    var lateralPID = PID(kp: 15, ki: 0, kd: 8)      // Lateral position control (smoother)
-    var verticalPD  = PD1(kp: 180, kd: 90)          // Vertical velocity control
-    var attitudePID = PID(kp: 80, ki: 0, kd: 40)    // Attitude/tilt control (much softer)
+    // Controllers (tune live) - CONSERVATIVE for stability
+    var lateralPID = PID(kp: 8, ki: 0, kd: 12)      // Lateral position control (gentle)
+    var verticalPD  = PD1(kp: 60, kd: 120)          // Vertical velocity control (smooth descent)
+    var attitudePID = PID(kp: 50, ki: 0, kd: 80)    // Attitude/tilt control (stable)
     
     // Limits & safety
     var maxTiltDegForTouchdown: Float = 7.0
@@ -81,6 +81,7 @@ final class RocketRuntime {
     var phase: Phase = .boostback
     var lastUpdate: TimeInterval?
     var controlMode: ThrustControlMode = .automatic
+    var hasJustLanded: Bool = false  // Flag to trigger fuel burning disable
     
     // Engine state (for differential thrust control)
     var engineThrusts: [Float] = [0, 0, 0]  // Individual engine thrust commands
@@ -101,22 +102,20 @@ final class RocketRuntime {
     var lateralError: Float = 0      // X-axis distance to pad
     var horizontalPos: Float = 0     // X position
     
-    // Trajectory guidance
-    var trajectoryGuidance: TrajectoryGuidance
+    // Trajectory tracking (for curved path in auto mode)
+    var trajectoryStartPos: simd_float3 = .zero  // Starting position of current trajectory
+    var trajectoryTime: Float = 0.0              // Time parameter (0 to 1) along curve
     
     init(cfg: RocketConfig) {
         fuelMass = cfg.fuelMass0
-        trajectoryGuidance = TrajectoryGuidance(
-            profileName: cfg.trajectoryProfile,
-            aggressiveness: cfg.landingAggressiveness
-        )
     }
     
     func reset(cfg: RocketConfig) {
         fuelMass = cfg.fuelMass0
         phase = .boostback
         lastUpdate = nil
-        controlMode = ThrustControlMode.automatic
+        controlMode = .automatic
+        hasJustLanded = false
         engineThrusts = [0, 0, 0]
         totalThrustCmd = 0
         manualEngineThrusts = [0, 0, 0]
@@ -127,10 +126,9 @@ final class RocketRuntime {
         horizontalSpeed = 0
         tiltDeg = 0
         lateralError = 0
-        trajectoryGuidance = TrajectoryGuidance(
-            profileName: cfg.trajectoryProfile,
-            aggressiveness: cfg.landingAggressiveness
-        )
+        horizontalPos = 0
+        trajectoryStartPos = .zero
+        trajectoryTime = 0.0
     }
 }
 

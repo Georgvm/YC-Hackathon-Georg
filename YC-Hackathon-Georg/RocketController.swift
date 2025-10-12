@@ -79,9 +79,18 @@ final class RocketController {
         updatePhase(altitude: altitude, lateralDistance: lateralDistance, 
                    verticalSpeed: velocity.y, lateralSpeed: lateralVelocity, tiltAngle: tiltAngle)
         
+        // Disable fuel burning visual when landed
+        if rt.hasJustLanded {
+            engineManager.setAllFuelBurning(enabled: false)
+            rt.hasJustLanded = false  // Reset flag
+            print("🔥 Fuel burning visual OFF - rocket has landed")
+        }
+        
         // === CONTROL MODE: Manual or Automatic ===
         if rt.controlMode == .manual {
-            // Manual mode: User directly controls individual engines
+            // Manual mode: User directly controls individual engines with physics
+            body.isAffectedByGravity = true  // Enable gravity for realistic physics
+            
             for (i, engine) in engineManager.engines.enumerated() {
                 engine.setThrust(rt.manualEngineThrusts[i])
             }
@@ -89,25 +98,37 @@ final class RocketController {
             if frameCount % 60 == 0 {
                 print("🔧 MANUAL MODE - Engine thrusts: L=\(rt.manualEngineThrusts[0])N, C=\(rt.manualEngineThrusts[1])N, R=\(rt.manualEngineThrusts[2])N")
             }
+            
+            // Apply thrust forces in manual mode
+            applyEngineForces(rocket: rocket, body: body, engineManager: engineManager)
         } else {
-            // Automatic mode: PID control with differential thrust
-            computeAutomaticControl(
+            // Automatic mode: Simple line-following (direct movement toward pad)
+            // Disable gravity so rocket follows path smoothly (no physics)
+            body.isAffectedByGravity = false
+            
+            moveRocketAlongPath(
                 rocket: rocket,
                 body: body,
-                engineManager: engineManager,
+                rocketPos: rocketPos,
+                padPos: padPos,
                 altitude: altitude,
-                lateralOffset: lateralOffset,
-                lateralVelocity: lateralVelocity,
-                velocity: velocity,
-                rocketUp: rocketUp,
-                tiltAngle: tiltAngle,
-                tiltDirection: tiltDirection,
+                lateralDistance: lateralDistance,
                 dtf: dtf
             )
+            
+            // Turn off all engines in auto mode (not using physics-based control)
+            for engine in engineManager.engines {
+                engine.setThrust(0)
+            }
         }
         
-        // === APPLY THRUST FORCES ===
-        applyEngineForces(rocket: rocket, body: body, engineManager: engineManager)
+        // === FUEL CONSUMPTION ===
+        if rt.phase != .landed {
+            let totalThrust = engineManager.getTotalThrust()
+            let mdot = max(0, totalThrust) / (cfg.isp * cfg.g0)
+            rt.fuelMass = max(0, rt.fuelMass - mdot * dtf)
+            body.mass = CGFloat(cfg.dryMass + rt.fuelMass)
+        }
         
         // === AERODYNAMICS (2D - X and Y only) ===
         if cfg.windEnabled {
@@ -135,138 +156,186 @@ final class RocketController {
     // MARK: - Phase Management
     
     private func updatePhase(altitude: Float, lateralDistance: Float, verticalSpeed: Float, lateralSpeed: Float, tiltAngle: Float) {
-        // Transition through realistic SpaceX phases
-        if rt.phase == .boostback && lateralDistance < 3.0 {
-            rt.phase = .entry
-            print("📍 Phase → ENTRY")
-        }
-        if rt.phase == .entry && lateralDistance < 1.0 && abs(lateralSpeed) < 0.5 {
-            rt.phase = .landing
-            print("📍 Phase → LANDING")
-        }
-        if rt.phase == .landing && altitude < 1.0 && abs(verticalSpeed) < 1.0 {
-            rt.phase = .touchdown
-            print("📍 Phase → TOUCHDOWN")
-        }
-        if rt.phase == .touchdown && altitude < 0.3 && abs(verticalSpeed) < 0.3 && tiltAngle < 8.0 {
-            rt.phase = .landed
-            print("✅ LANDED SUCCESSFULLY!")
+        switch rt.phase {
+        case .boostback:
+            // Transition to entry when we're getting closer to pad laterally
+            if lateralDistance < 10.0 {
+                rt.phase = .entry
+                print("📍 Phase → ENTRY (slowing down)")
+            }
+            
+        case .entry:
+            // Transition to landing burn when close and slowing down
+            if lateralDistance < 3.0 && altitude < 12.0 {
+                rt.phase = .landing
+                print("📍 Phase → LANDING BURN")
+            }
+            
+        case .landing:
+            // Transition to touchdown when very close
+            if altitude < 1.0 && abs(verticalSpeed) < 1.0 && lateralDistance < 0.5 {
+                rt.phase = .touchdown
+                print("📍 Phase → TOUCHDOWN")
+            }
+            
+        case .touchdown:
+            // Final landing criteria
+            if altitude < 0.4 && abs(verticalSpeed) < 0.3 && lateralDistance < 0.3 && tiltAngle < 8.0 {
+                rt.phase = .landed
+                rt.hasJustLanded = true  // Flag for fuel burning disable
+                print("✅ LANDED SUCCESSFULLY!")
+                print("   Final: Alt=\(String(format: "%.2f", altitude))m, Vz=\(String(format: "%.2f", verticalSpeed))m/s, Tilt=\(String(format: "%.1f", tiltAngle))°")
+            }
+            
+        case .landed:
+            // Stay landed
+            break
         }
     }
     
-    // MARK: - Automatic Control
+    // MARK: - Automatic Control (Smooth Curved Trajectory)
     
-    private func computeAutomaticControl(
+    private func moveRocketAlongPath(
         rocket: SCNNode,
         body: SCNPhysicsBody,
-        engineManager: EngineManager,
+        rocketPos: simd_float3,
+        padPos: simd_float3,
         altitude: Float,
-        lateralOffset: Float,
-        lateralVelocity: Float,
-        velocity: simd_float3,
-        rocketUp: simd_float3,
-        tiltAngle: Float,
-        tiltDirection: Float,
+        lateralDistance: Float,
         dtf: Float
     ) {
-        let mass = cfg.dryMass + rt.fuelMass
-        let gravity = cfg.g0
-        let worldUp: simd_float3 = [0, 1, 0]
+        // Target the exact CENTER of the landing pad (pad center is at padPos)
+        let targetPos = simd_float3(padPos.x, padPos.y + 0.2, padPos.z)  // Center of pad, slightly above surface
+        let distance = simd_length(targetPos - rocketPos)
         
-        // === VERTICAL CONTROL (Total Thrust) ===
-        let desiredVz = computeDesiredVerticalVelocity(altitude: altitude, verticalSpeed: velocity.y, lateralDistance: abs(lateralOffset), tiltAngle: tiltAngle)
-        let vError = desiredVz - velocity.y
-        
-        // Hover thrust (compensate for gravity and tilt)
-        let hoverThrust = mass * gravity / max(0.2, simd_dot(rocketUp, worldUp))
-        
-        // PD control for vertical velocity
-        var kp: Float = cfg.verticalPD.kp
-        var kd: Float = cfg.verticalPD.kd
-        
-        // Gentler control at low altitude
-        if altitude < 2.0 {
-            let altitudeFactor = altitude / 2.0
-            kp *= (0.6 + 0.4 * altitudeFactor)
-            kd *= (0.7 + 0.3 * altitudeFactor)
-        }
-        
-        let correction = kp * vError + kd * (-velocity.y) / max(dtf, 0.001)
-        var totalThrust = hoverThrust + correction * mass
-        
-        // Clamp total thrust
-        let maxTotalThrust = cfg.engineMaxThrust * Float(cfg.numEngines)
-        totalThrust = clamp(totalThrust, min: cfg.minThrust * Float(cfg.numEngines), max: maxTotalThrust)
-        
-        // === LATERAL CONTROL (Differential Thrust for X-axis positioning) ===
-        // How much differential thrust do we need to move sideways?
-        let lateralError = -lateralOffset  // Negative because we want to go toward pad
-        let desiredLateralAccel = cfg.lateralPID.kp * lateralError + cfg.lateralPID.kd * (-lateralVelocity)
-        
-        // Differential thrust creates lateral force when rocket is tilted
-        // More aggressive during early phases, gentler during landing
-        var lateralGain: Float = 1.0
-        switch rt.phase {
-        case .boostback:
-            lateralGain = 2.0  // Very aggressive horizontal movement
-        case .entry:
-            lateralGain = 1.5  // Still moving horizontally
-        case .landing:
-            lateralGain = 1.0  // Balanced
-        case .touchdown:
-            lateralGain = 0.5  // Very gentle
-        case .landed:
-            lateralGain = 0.0
-        }
-        
-        let lateralDifferential = desiredLateralAccel * mass * lateralGain
-        
-        // === ATTITUDE CONTROL (Tilt Correction via Differential Thrust) ===
-        // Differential thrust also creates torque to correct tilt
-        let tiltError = tiltDirection  // Positive = tilted right, need to correct left
-        
-        let angVel = simd_float3(body.angularVelocity.x, body.angularVelocity.y, body.angularVelocity.z)
-        let angularSpeed = angVel.z  // Z-axis rotation for 2D
-        
-        let attitudeDifferential = cfg.attitudePID.kp * (-tiltError) + cfg.attitudePID.kd * (-angularSpeed)
-        
-        // === COMBINE INTO INDIVIDUAL ENGINE COMMANDS ===
-        // Total differential = lateral control + attitude control
-        let differential = lateralDifferential + attitudeDifferential * 100  // Scale attitude control
-        
-        // Distribute thrust among engines
-        // Engine 0 = Left, Engine 1 = Center, Engine 2 = Right
-        let baseThrust = totalThrust / 3.0
-        
-        var engineThrusts: [Float] = [
-            baseThrust - differential,  // Left engine
-            baseThrust,                  // Center engine (neutral)
-            baseThrust + differential    // Right engine
-        ]
-        
-        // Clamp each engine individually
-        for i in 0..<3 {
-            engineThrusts[i] = clamp(engineThrusts[i], min: 0, max: cfg.engineMaxThrust)
+        // Check if we've reached the landing pad
+        if distance < 0.3 && altitude < 0.5 {
+            // Landed! Stop all movement and reset to upright
+            body.velocity = SCNVector3Zero
+            body.angularVelocity = SCNVector4Zero
+            rocket.simdPosition = targetPos  // Snap to exact pad center
+            rocket.simdEulerAngles = simd_float3(0, 0, 0)  // Perfectly upright
+            rt.phase = .landed
             
-            // Respect engine enabled state
-            if !engineManager.engines[i].isEnabled {
-                engineThrusts[i] = 0
+            if frameCount % 60 == 0 {
+                print("✅ AUTO LANDING COMPLETE - Landed at pad center!")
             }
+            return
         }
         
-        // Set engine targets
-        for (i, engine) in engineManager.engines.enumerated() {
-            engine.setThrust(engineThrusts[i])
+        // === SMOOTH CURVED TRAJECTORY (Quadratic Bezier Curve) ===
+        // Initialize starting position if needed
+        if rt.trajectoryStartPos == .zero {
+            rt.trajectoryStartPos = rocketPos
+            rt.trajectoryTime = 0.0
+            print("🎯 Starting curved trajectory from: \(rocketPos)")
         }
         
-        // Store for telemetry
-        rt.engineThrusts = engineThrusts
-        rt.totalThrustCmd = engineThrusts.reduce(0, +)
+        // Calculate total path length for time estimation
+        let totalDistance = simd_length(targetPos - rt.trajectoryStartPos)
+        
+        // Bezier curve: P(t) = (1-t)² * P0 + 2(1-t)t * P1 + t² * P2
+        let P0 = rt.trajectoryStartPos  // Start position
+        let P2 = targetPos               // End position (pad)
+        
+        // Control point: create a gentle arc that stays safely above ground
+        // Calculate actual midpoint between start and end
+        let midpointX = (P0.x + P2.x) / 2.0
+        
+        // Set control point height to ensure curve never goes below landing pad
+        // Use the average of start and end heights to create a gentle curve
+        let avgHeight = (P0.y + P2.y) / 2.0
+        let controlHeight = max(avgHeight, P2.y + 3.0)  // At least 3m above landing pad
+        
+        let P1 = simd_float3(midpointX, controlHeight, 0)  // Control point with safe height
+        
+        // Calculate speed based on distance remaining
+        var speed: Float = 4.0  // Base speed
+        if distance < 5.0 {
+            speed = 2.5
+        }
+        if distance < 2.0 {
+            speed = 1.2
+        }
+        if distance < 1.0 {
+            speed = 0.6
+        }
+        
+        // Advance time parameter along curve
+        // Speed affects how fast we move along the parametric curve
+        let timeIncrement = (speed * dtf) / max(totalDistance, 1.0)
+        rt.trajectoryTime += timeIncrement
+        let t = clamp(rt.trajectoryTime, min: 0.0, max: 1.0)
+        
+        // Calculate current point on Bezier curve
+        let oneMinusT = 1.0 - t
+        let curvePoint = oneMinusT * oneMinusT * P0 + 
+                         2.0 * oneMinusT * t * P1 + 
+                         t * t * P2
+        
+        // Calculate tangent direction (derivative of Bezier curve) for rotation
+        let tangent = 2.0 * oneMinusT * (P1 - P0) + 2.0 * t * (P2 - P1)
+        let tangentLength = simd_length(tangent)
+        let direction = tangentLength > 0.001 ? tangent / tangentLength : simd_float3(0, -1, 0)
+        
+        // DIRECTLY PLACE rocket ON the curve (with safety check to never go below landing pad)
+        // Ensure we NEVER go below the landing pad height (with safety margin)
+        let groundLevel: Float = -0.31  // Ground plane height
+        let padHeight: Float = P2.y      // Landing pad target height
+        let minAllowedHeight = max(groundLevel + 0.5, padHeight)  // At least 0.5m above ground OR pad height
+        
+        let safeHeight = max(curvePoint.y, minAllowedHeight)
+        let safeCurvePoint = simd_float3(curvePoint.x, safeHeight, curvePoint.z)
+        rocket.simdPosition = safeCurvePoint
+        
+        // Debug if we had to apply safety constraint
+        if safeHeight != curvePoint.y && frameCount % 30 == 0 {
+            print("⚠️ Safety constraint applied! Curve wanted Y=\(curvePoint.y), forced to Y=\(safeHeight)")
+        }
+        
+        // Set velocity along the curve tangent for smooth motion
+        let velocity = direction * speed
+        body.velocity = SCNVector3(velocity.x, velocity.y, velocity.z)
+        
+        // Tilt rocket in direction of travel, but gradually straighten throughout the entire trajectory
+        var tiltAngle: Float = 0.0
+        
+        if distance > 1.0 {
+            // Calculate base tilt from trajectory direction
+            let baseTilt = atan2(direction.x, max(0.001, direction.y)) * 0.4  // Max ~23° tilt
+            
+            // Gradually reduce tilt based on progress along the curve (t goes from 0 to 1)
+            // At t=0 (start): full tilt
+            // At t=0.5 (halfway): 50% tilt
+            // At t=1 (end): 0% tilt
+            let progressReduction = 1.0 - t  // Goes from 1.0 at start to 0.0 at end
+            
+            // Also reduce based on distance for final approach
+            let distanceReduction = distance > 5.0 ? 1.0 : max((distance - 1.0) / 4.0, 0.0)
+            
+            // Combine both reductions (use the smaller one for smoother transition)
+            let combinedReduction = min(progressReduction, distanceReduction)
+            
+            tiltAngle = baseTilt * combinedReduction
+        } else {
+            // Within 1m of landing: Force perfectly upright (0° tilt)
+            tiltAngle = 0.0
+        }
+        
+        rocket.simdEulerAngles = simd_float3(0, 0, -tiltAngle)
+        body.angularVelocity = SCNVector4Zero
+        
+        // Update telemetry
+        rt.engineThrusts = [0, 0, 0]
+        rt.totalThrustCmd = 0
         
         // Debug output
-        if frameCount % 120 == 0 {
-            print("💡 Auto Control: Total=\(String(format: "%.0f", totalThrust))N, Diff=\(String(format: "%.0f", differential))N")
-            print("   Engines: L=\(String(format: "%.0f", engineThrusts[0]))N, C=\(String(format: "%.0f", engineThrusts[1]))N, R=\(String(format: "%.0f", engineThrusts[2]))N")
+        if frameCount % 60 == 0 {
+            print("🎯 AUTO MODE - Following Curved Path:")
+            print("   Progress: \(String(format: "%.1f", t * 100))%, Distance to target: \(String(format: "%.2f", distance))m")
+            print("   Rocket position: X=\(String(format: "%.2f", safeCurvePoint.x)), Y=\(String(format: "%.2f", safeCurvePoint.y))")
+            print("   Control point height: Y=\(String(format: "%.2f", P1.y)) (keeps curve safe)")
+            print("   Speed: \(String(format: "%.2f", speed)) m/s, Tilt: \(String(format: "%.1f", tiltAngle * 180 / .pi))°")
         }
     }
     
@@ -327,11 +396,28 @@ final class RocketController {
             body.angularVelocity = SCNVector4Zero
             body.mass = CGFloat(cfg.dryMass + cfg.fuelMass0)
             body.angularDamping = 0.35
+            body.isAffectedByGravity = true  // Will be disabled in auto mode
         }
         
         // Reset engines
         engineManager.reset()
         
+        // Set to automatic mode for curved trajectory landing
+        rt.controlMode = .automatic
+        rt.manualEngineThrusts = [0, 0, 0]  // Clear manual inputs
+        rt.trajectoryStartPos = .zero        // Will be set on first auto frame
+        rt.trajectoryTime = 0.0
+        
         print("🔄 Simulation reset - Rocket at: \(initialPosition)")
+        print("✅ Automatic control mode activated - Smooth curved trajectory")
+    }
+    
+    // MARK: - Reinitialize Trajectory
+    
+    func reinitializeTrajectory() {
+        // Reset trajectory parameters so auto mode starts from current position
+        rt.trajectoryStartPos = .zero
+        rt.trajectoryTime = 0.0
+        print("🎯 Trajectory reinitialized - Auto mode will start from current position")
     }
 }

@@ -863,9 +863,13 @@ class RocketViewModel: ObservableObject {
             if controlMode == .manual {
                 // Initialize manual thrusts to current auto values
                 manualEngineThrusts = controller.rt.engineThrusts
-                print("🔧 Switched to MANUAL mode")
+                // Disable fuel burning visual in manual mode (thrust particles will show instead)
+                rocketScene?.engineManager.setAllFuelBurning(enabled: false)
+                print("🔧 Switched to MANUAL mode - fuel burning visual OFF")
             } else {
-                print("✓ Switched to AUTO mode")
+                // Enable fuel burning visual in auto mode for aesthetic effect
+                rocketScene?.engineManager.setAllFuelBurning(enabled: true)
+                print("✓ Switched to AUTO mode - fuel burning visual ON")
             }
         }
     }
@@ -918,7 +922,10 @@ class RocketViewModel: ObservableObject {
         windEnabled = controller.cfg.windEnabled
         engineMaxThrust = controller.cfg.engineMaxThrust
         stabilityAssist = controller.cfg.stabilityAssist
+        // Enable fuel burning visual effect for auto mode by default
+        rocketScene.engineManager.setAllFuelBurning(enabled: controlMode == .automatic)
         print("✓ RocketViewModel initialized")
+        print("🔥 Fuel burning visual effect: \(controlMode == .automatic ? "ON (Auto mode)" : "OFF (Manual mode)")")
     }
     
     func setupAPIController(_ apiController: APIController) {
@@ -931,9 +938,13 @@ class RocketViewModel: ObservableObject {
         controlMode = ThrustControlMode.automatic
         manualEngineThrusts = [0, 0, 0]
         
-        controller.reset(rocket: rocketScene.rocket, engineManager: rocketScene.engineManager, initialPosition: [0, 15, 0])
+        controller.reset(rocket: rocketScene.rocket, engineManager: rocketScene.engineManager, initialPosition: [-10, 25, 0])
+        
+        // Re-enable fuel burning visual for auto mode
+        rocketScene.engineManager.setAllFuelBurning(enabled: true)
         
         print("🔄 Reset complete - Auto mode active")
+        print("🔥 Fuel burning visual restarted")
     }
     
     func toggleEngine(_ id: Int) {

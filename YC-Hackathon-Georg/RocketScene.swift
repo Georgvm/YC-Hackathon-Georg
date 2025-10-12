@@ -80,6 +80,34 @@ final class RocketScene {
         
         scene.rootNode.addChildNode(pad)
         
+        // === CATCHER (mounted on landing pad) ===
+        if let catcherURL = Bundle.main.url(forResource: "catcher", withExtension: "obj"),
+           let catcherScene = try? SCNScene(url: catcherURL, options: nil) {
+            let catcher = SCNNode()
+            
+            // Add all child nodes from the loaded scene
+            for childNode in catcherScene.rootNode.childNodes {
+                catcher.addChildNode(childNode)
+            }
+            
+            // Position catcher on top of the pad
+            catcher.position = SCNVector3(0.6, 0.3, 0)  // Moved down and to the right
+            catcher.name = "catcher"
+            
+            // Scale down to appropriate size
+            catcher.scale = SCNVector3(0.012, 0.012, 0.012)
+            
+            // Rotate 90 degrees upwards (pitch), 90 degrees left + 180 degrees around (yaw), 180 degrees roll to flip right-side up
+            // Euler angles: X = pitch, Y = yaw, Z = roll
+            catcher.eulerAngles = SCNVector3(Float.pi/2, Float.pi/2 + Float.pi, Float.pi)  // 90° up, 270° yaw (90° + 180°), 180° flip
+            
+            // No physics body - static visual only
+            pad.addChildNode(catcher)
+            print("✓ Catcher mounted on landing pad")
+        } else {
+            print("⚠️ Failed to load catcher.obj")
+        }
+        
         // === ROCKET ===
         let rocketHeight: CGFloat = 3.0
         let rocketRadius: CGFloat = 0.3
@@ -93,7 +121,7 @@ final class RocketScene {
         rocketGeometry.materials = [rocketMaterial]
         
         rocket = SCNNode(geometry: rocketGeometry)
-        rocket.position = SCNVector3(0, 15, 0)  // Start at 15m altitude, Z=0 (2D plane)
+        rocket.position = SCNVector3(-10, 25, 0)  // Start at 25m altitude, 10m to the left, Z=0 (2D plane)
         rocket.name = "rocket"
         print("✓ Rocket created at position: \(rocket.position)")
         
