@@ -339,25 +339,6 @@ final class RocketController {
         }
     }
     
-    // MARK: - Desired Vertical Velocity (Trajectory Library Integration)
-    
-    private func computeDesiredVerticalVelocity(altitude: Float, verticalSpeed: Float, lateralDistance: Float, tiltAngle: Float) -> Float {
-        // Calculate fuel percentage
-        let fuelPercent = (rt.fuelMass / cfg.fuelMass0) * 100.0
-        
-        // Use trajectory library to get target vertical velocity
-        let targetVz = rt.trajectoryGuidance.getTarget(
-            altitude: altitude,
-            verticalSpeed: verticalSpeed,
-            lateralError: lateralDistance,
-            tiltAngle: tiltAngle,
-            fuelPercent: fuelPercent,
-            phase: rt.phase
-        ).targetVz
-        
-        return targetVz
-    }
-    
     // MARK: - Apply Engine Forces
     
     private func applyEngineForces(rocket: SCNNode, body: SCNPhysicsBody, engineManager: EngineManager) {
