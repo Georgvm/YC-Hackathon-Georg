@@ -23,6 +23,8 @@ final class Engine {
     let node: SCNNode
     let nozzleNode: SCNNode
     var particleSystem: SCNParticleSystem?
+    var ambientBurningParticles: SCNParticleSystem?  // Always-on "fuel burning" visual
+    var isFuelBurningEnabled: Bool = true  // Toggle for ambient burning effect
     
     init(id: Int, position: simd_float3, maxThrust: Float, rocketNode: SCNNode) {
         self.id = id
@@ -66,10 +68,31 @@ final class Engine {
         nozzleNode.addParticleSystem(plume)
         self.particleSystem = plume
         
+        // Create ambient "fuel burning" particle system (always visible)
+        let ambientBurning = SCNParticleSystem()
+        ambientBurning.birthRate = 100  // High particle rate for strong effect
+        ambientBurning.particleLifeSpan = 0.5  // Longer lifespan for more visible plume
+        ambientBurning.particleSize = 0.18  // Larger particles
+        ambientBurning.emissionDuration = 0  // Continuous
+        ambientBurning.emitterShape = SCNCone(topRadius: 0.06, bottomRadius: 0.25, height: 0.4)
+        ambientBurning.particleColor = UIColor(red: 1.0, green: 0.75, blue: 0.3, alpha: 0.9)  // Brighter, more intense
+        ambientBurning.particleColorVariation = SCNVector4(0.1, 0.15, 0.1, 0.2)
+        ambientBurning.blendMode = .additive
+        
+        // Particles shoot downward with strong velocity
+        ambientBurning.emittingDirection = SCNVector3(0, -1, 0)
+        ambientBurning.particleVelocity = 14.0  // Much faster for powerful look
+        ambientBurning.particleVelocityVariation = 4.0
+        ambientBurning.spreadingAngle = 18
+        ambientBurning.acceleration = SCNVector3(0, -2.5, 0)  // Stronger downward acceleration
+        
+        nozzleNode.addParticleSystem(ambientBurning)
+        self.ambientBurningParticles = ambientBurning
+        
         // Add engine to rocket
         rocketNode.addChildNode(node)
         
-        print("🔥 Engine \(id) created at position \(position)")
+        print("🔥 Engine \(id) created at position \(position) with ambient fuel burning")
     }
     
     // Update engine thrust with smooth ramping (realistic engine response)
@@ -149,6 +172,27 @@ final class Engine {
                 alpha: 1
             )
         }
+        
+        // Update ambient fuel burning particles (independent of thrust)
+        updateAmbientBurning()
+    }
+    
+    // Update ambient fuel burning visual effect
+    private func updateAmbientBurning() {
+        guard let ambient = ambientBurningParticles else { return }
+        
+        if isFuelBurningEnabled {
+            ambient.birthRate = 100  // Strong constant rate
+        } else {
+            ambient.birthRate = 0  // Turn off if disabled
+        }
+    }
+    
+    // Toggle fuel burning visual effect
+    func setFuelBurningEnabled(_ enabled: Bool) {
+        isFuelBurningEnabled = enabled
+        updateAmbientBurning()
+        print("🔥 Engine \(id) fuel burning visual: \(enabled ? "ON" : "OFF")")
     }
 }
 
@@ -219,6 +263,13 @@ final class EngineManager {
             engine.enable()
             engine.currentThrust = 0
             engine.targetThrust = 0
+        }
+    }
+    
+    // Control fuel burning visual effect for all engines
+    func setAllFuelBurning(enabled: Bool) {
+        for engine in engines {
+            engine.setFuelBurningEnabled(enabled)
         }
     }
 }
