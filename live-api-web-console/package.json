@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "dependencies": {
     "@google/genai": "^0.14.0",
+    "@pipecat-ai/client-js": "^1.4.0",
+    "@pipecat-ai/daily-transport": "^1.4.1",
     "classnames": "^2.5.1",
     "dotenv-flow": "^4.1.0",
     "eventemitter3": "^5.0.1",
