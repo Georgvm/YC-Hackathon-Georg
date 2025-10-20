@@ -9,7 +9,6 @@ import Foundation
 import AVFoundation
 import Combine
 import Daily
-import Pipecat
 
 // MARK: - Voice Control Manager
 
