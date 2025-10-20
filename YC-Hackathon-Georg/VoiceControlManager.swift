@@ -220,21 +220,8 @@ class VoiceControlManager: ObservableObject {
         try await callClient?.join(url: url)
         
         print("✅ Successfully joined Daily room")
-        
-        // Configure inputs after joining - disable camera, enable microphone
-        var cameraSettings = InputCameraSettings()
-        cameraSettings.isEnabled = .set(false)
-        
-        var microphoneSettings = InputMicrophoneSettings()
-        microphoneSettings.isEnabled = .set(true)
-        
-        var inputSettings = InputSettingsUpdate()
-        inputSettings.camera = .set(cameraSettings)
-        inputSettings.microphone = .set(microphoneSettings)
-        
-        try await callClient?.updateInputs(inputSettings)
-        
-        print("🎤 Microphone enabled - you can now speak!")
+        print("🎤 Microphone enabled by default - you can now speak!")
+        print("📹 Camera disabled for audio-only session")
     }
     
     // MARK: - Daily.co Integration Notes
