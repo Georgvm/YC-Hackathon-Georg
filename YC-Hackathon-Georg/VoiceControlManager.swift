@@ -221,10 +221,16 @@ class VoiceControlManager: ObservableObject {
         
         print("✅ Successfully joined Daily room")
         
-        // Configure inputs after joining
+        // Configure inputs after joining - disable camera, enable microphone
+        var cameraSettings = InputCameraSettings()
+        cameraSettings.isEnabled = .set(false)
+        
+        var microphoneSettings = InputMicrophoneSettings()
+        microphoneSettings.isEnabled = .set(true)
+        
         var inputSettings = InputSettingsUpdate()
-        inputSettings.camera = .set(InputCameraSettings(isEnabled: .set(false)))
-        inputSettings.microphone = .set(InputMicrophoneSettings(isEnabled: .set(true)))
+        inputSettings.camera = .set(cameraSettings)
+        inputSettings.microphone = .set(microphoneSettings)
         
         try await callClient?.updateInputs(inputSettings)
         
