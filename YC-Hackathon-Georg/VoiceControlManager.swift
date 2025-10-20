@@ -207,23 +207,27 @@ class VoiceControlManager: ObservableObject {
         // Create CallClient
         callClient = CallClient()
         
-        // Configure client settings
-        var clientSettings = ClientSettingsUpdate()
-        clientSettings.inputs = InputSettingsUpdate()
-        clientSettings.inputs?.camera = InputCameraSettings(isEnabled: .set(false))
-        clientSettings.inputs?.microphone = InputMicrophoneSettings(isEnabled: .set(true))
-        
-        try await callClient?.updateInputs(clientSettings.inputs!)
-        
         print("🚀 Joining Daily room with session: \(sessionId)")
         
         // Join the room using the session ID as the room URL
         // Pipecat creates a Daily room with the session ID
         let roomURL = "https://\(sessionId).daily.co/\(sessionId)"
         
-        try await callClient?.join(url: URL(string: roomURL)!)
+        guard let url = URL(string: roomURL) else {
+            throw VoiceControlError.invalidURL
+        }
+        
+        try await callClient?.join(url: url)
         
         print("✅ Successfully joined Daily room")
+        
+        // Configure inputs after joining
+        var inputSettings = InputSettingsUpdate()
+        inputSettings.camera = .set(InputCameraSettings(isEnabled: .set(false)))
+        inputSettings.microphone = .set(InputMicrophoneSettings(isEnabled: .set(true)))
+        
+        try await callClient?.updateInputs(inputSettings)
+        
         print("🎤 Microphone enabled - you can now speak!")
     }
     
