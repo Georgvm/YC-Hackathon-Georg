@@ -10,9 +10,9 @@ import SwiftUI
 import Combine
 import simd
 
-// MARK: - Control Mode
+// MARK: - API Control Mode
 
-enum ControlMode: String, CaseIterable {
+enum APIControlMode: String, CaseIterable {
     case standalone = "standalone"
     case apiControlled = "api_controlled"
     
@@ -39,7 +39,7 @@ enum ControlMode: String, CaseIterable {
 
 @MainActor
 class APIController: ObservableObject {
-    @Published var mode: ControlMode = .standalone
+    @Published var mode: APIControlMode = .standalone
     @Published var isConnected: Bool = false
     @Published var connectionStatus: String = "Disconnected"
     @Published var lastCommandReceived: String = ""
@@ -100,7 +100,7 @@ class APIController: ObservableObject {
                 print("🔗 Joined active web session: \(activeSession)")
             } else {
                 // No active session found, create new one
-                sessionId = await convexClient.createSession(mode: .api_controlled)
+                sessionId = await convexClient.createSession(mode: RocketSession.ControlMode.api_controlled)
                 print("✨ Created new session: \(sessionId ?? "failed")")
             }
         }

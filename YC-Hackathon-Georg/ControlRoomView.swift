@@ -11,7 +11,8 @@ import SceneKit
 struct ControlRoomView: View {
     @ObservedObject var viewModel: RocketViewModel
     @Binding var isPresented: Bool
-    @State private var voiceConnectionActive = false
+    @StateObject private var voiceControl = VoiceControlManager()
+    @State private var showingVoiceError = false
     
     var body: some View {
         ZStack {
@@ -44,24 +45,46 @@ struct ControlRoomView: View {
                     }
                     
                     // Voice Connection Button
-                    Button(action: { 
-                        voiceConnectionActive.toggle()
-                        // TODO: Add voice chat connection logic here
-                    }) {
-                        HStack {
-                            Image(systemName: voiceConnectionActive ? "mic.fill" : "mic.slash")
-                            Text("Voice Connection to Tower")
-                                .fontWeight(.semibold)
+                    VStack(spacing: 4) {
+                        Button(action: { 
+                            Task {
+                                if voiceControl.isConnected {
+                                    voiceControl.disconnect()
+                                } else {
+                                    await voiceControl.connect()
+                                    if let error = voiceControl.errorMessage {
+                                        showingVoiceError = true
+                                    }
+                                }
+                            }
+                        }) {
+                            HStack {
+                                Image(systemName: voiceControl.isConnected ? "mic.fill" : "mic.slash")
+                                Text("Microphone")
+                                    .fontWeight(.semibold)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(voiceControl.isConnected ? Color.green : Color.clear)
+                            .foregroundColor(voiceControl.isConnected ? .white : .red)
+                            .cornerRadius(8)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(voiceControl.isConnected ? Color.clear : Color.red, lineWidth: 2)
+                            )
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(voiceConnectionActive ? Color.green : Color.clear)
-                        .foregroundColor(voiceConnectionActive ? .white : .red)
-                        .cornerRadius(8)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(voiceConnectionActive ? Color.clear : Color.red, lineWidth: 2)
-                        )
+                        
+                        // Status indicator
+                        Text(voiceControl.connectionStatus)
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundColor(voiceControl.isConnected ? .green : .gray)
+                    }
+                    .alert("Voice Control Error", isPresented: $showingVoiceError) {
+                        Button("OK", role: .cancel) { 
+                            voiceControl.errorMessage = nil
+                        }
+                    } message: {
+                        Text(voiceControl.errorMessage ?? "Unknown error")
                     }
                     
                     Button(action: { isPresented = false }) {
