@@ -80,8 +80,10 @@ class VoiceControlManager: ObservableObject {
     func disconnect() {
         print("🛑 Disconnecting voice control...")
         
-        // Leave Daily room
-        callClient?.leave()
+        // Leave Daily room (async operation)
+        Task {
+            await callClient?.leave()
+        }
         callClient = nil
         
         // Clear session info
