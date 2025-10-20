@@ -208,7 +208,7 @@ class VoiceControlManager: ObservableObject {
         callClient = CallClient()
         
         // Configure client settings
-        let clientSettings = ClientSettingsUpdate()
+        var clientSettings = ClientSettingsUpdate()
         clientSettings.inputs = InputSettingsUpdate()
         clientSettings.inputs?.camera = InputCameraSettings(isEnabled: .set(false))
         clientSettings.inputs?.microphone = InputMicrophoneSettings(isEnabled: .set(true))
