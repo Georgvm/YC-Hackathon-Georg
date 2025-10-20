@@ -6,10 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		A826B6C22EA5A80100215C9D /* PipecatClientIOS in Frameworks */ = {isa = PBXBuildFile; productRef = A826B6C12EA5A80100215C9D /* PipecatClientIOS */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		A8DD89272E9AB4D000A11B77 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -34,7 +30,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A826B6D32EA5F8E900215C9D /* Exceptions for "YC-Hackathon-Georg" folder in "YC-Hackathon-Georg" target */ = {
+		866FD5572E9AFBA800597C0A /* Exceptions for "YC-Hackathon-Georg" folder in "YC-Hackathon-Georg" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -47,7 +43,7 @@
 		A8DD891B2E9AB4CF00A11B77 /* YC-Hackathon-Georg */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				A826B6D32EA5F8E900215C9D /* Exceptions for "YC-Hackathon-Georg" folder in "YC-Hackathon-Georg" target */,
+				866FD5572E9AFBA800597C0A /* Exceptions for "YC-Hackathon-Georg" folder in "YC-Hackathon-Georg" target */,
 			);
 			path = "YC-Hackathon-Georg";
 			sourceTree = "<group>";
@@ -69,7 +65,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A826B6C22EA5A80100215C9D /* PipecatClientIOS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -130,7 +125,6 @@
 			);
 			name = "YC-Hackathon-Georg";
 			packageProductDependencies = (
-				A826B6C12EA5A80100215C9D /* PipecatClientIOS */,
 			);
 			productName = "YC-Hackathon-Georg";
 			productReference = A8DD89192E9AB4CF00A11B77 /* YC-Hackathon-Georg.app */;
@@ -214,10 +208,6 @@
 			);
 			mainGroup = A8DD89102E9AB4CF00A11B77;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				A826B6C02EA5A80100215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */,
-				A826B6C32EA5A81D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A8DD891A2E9AB4CF00A11B77 /* Products */;
 			projectDirPath = "";
@@ -420,16 +410,17 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 7D29N8R293;
+				DEVELOPMENT_TEAM = BPGL4AF8SG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "YC-Hackathon-Georg/Info.plist";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need microphone access to communicate with the AI tower control.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app needs to connect to the rocket control server on your local network";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -454,16 +445,17 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 7D29N8R293;
+				DEVELOPMENT_TEAM = BPGL4AF8SG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "YC-Hackathon-Georg/Info.plist";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need microphone access to communicate with the AI tower control.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app needs to connect to the rocket control server on your local network";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -605,33 +597,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		A826B6C02EA5A80100215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/pipecat-ai/pipecat-client-ios.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.1.0;
-			};
-		};
-		A826B6C32EA5A81D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/pipecat-ai/pipecat-client-ios-gemini-live-websocket.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.3.5;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		A826B6C12EA5A80100215C9D /* PipecatClientIOS */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A826B6C02EA5A80100215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */;
-			productName = PipecatClientIOS;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A8DD89112E9AB4CF00A11B77 /* Project object */;
 }
