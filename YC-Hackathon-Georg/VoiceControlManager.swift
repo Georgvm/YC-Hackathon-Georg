@@ -8,8 +8,8 @@
 import Foundation
 import AVFoundation
 import Combine
-import DailyClientIOS
-import PipecatClientIOS
+import Daily
+import Pipecat
 
 // MARK: - Voice Control Manager
 
