@@ -1,0 +1,33 @@
+{
+  "originHash" : "246d9087949a01fa3b2042df61ded2e3fd92c02e61d42e291cbc8186134609a7",
+  "pins" : [
+    {
+      "identity" : "daily-client-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/daily-co/daily-client-ios.git",
+      "state" : {
+        "revision" : "14a5b65c826c526a0b9372a5d63d228a045ac4ef",
+        "version" : "0.35.0"
+      }
+    },
+    {
+      "identity" : "pipecat-client-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pipecat-ai/pipecat-client-ios.git",
+      "state" : {
+        "revision" : "f92b5e68e56a8311f7d8ead68a7a5674843cbc40",
+        "version" : "0.3.6"
+      }
+    },
+    {
+      "identity" : "pipecat-client-ios-gemini-live-websocket",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pipecat-ai/pipecat-client-ios-gemini-live-websocket.git",
+      "state" : {
+        "revision" : "d4dbc0b873fd73fa7b335cd6957e7614ee7d4ef6",
+        "version" : "0.3.5"
+      }
+    }
+  ],
+  "version" : 3
+}

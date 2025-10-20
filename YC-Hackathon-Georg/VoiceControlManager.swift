@@ -8,6 +8,8 @@
 import Foundation
 import AVFoundation
 import Combine
+import DailyClientIOS
+import PipecatClientIOS
 
 // MARK: - Voice Control Manager
 
@@ -18,19 +20,14 @@ class VoiceControlManager: ObservableObject {
     @Published var connectionStatus: String = "Disconnected"
     @Published var errorMessage: String?
     
-    private var audioEngine: AVAudioEngine?
-    private var inputNode: AVAudioInputNode?
     private var dailyRoomURL: String?
     private var dailyToken: String?
+    private var callClient: CallClient?
     
     // Pipecat Cloud configuration
     private let botStartURL = "https://api.pipecat.daily.co/v1/public/hackathon/start"
     private let botStartAPIKey = "pk_cb28dc75-f05d-42a7-b7b9-83a276c9674b"
     private let hardcodedSessionID = "rocket_12345"
-    
-    // Audio format for Daily.co / Pipecat
-    private let sampleRate: Double = 16000 // 16kHz for voice
-    private let channels: AVAudioChannelCount = 1 // Mono
     
     init() {
         // No parameters needed - using Pipecat Cloud hosted service
@@ -55,21 +52,23 @@ class VoiceControlManager: ObservableObject {
             connectionStatus = "Starting AI bot..."
             try await startPipecatBot()
             
-            // TODO: Connect to Daily room using Daily iOS SDK
-            // For now, we'll mark as connected and log the room URL
-            guard let roomURL = dailyRoomURL else {
+            guard let sessionId = dailyRoomURL else {
                 throw VoiceControlError.connectionFailed
             }
             
             print("✅ Pipecat bot started")
-            print("📍 Daily room: \(roomURL)")
-            print("⚠️ Note: Full Daily.co integration requires Daily iOS SDK")
+            print("📋 Session ID: \(sessionId)")
+            
+            // Join Daily room using Pipecat Client
+            connectionStatus = "Joining voice room..."
+            try await joinDailyRoom(sessionId: sessionId)
+            
+            print("✅ Joined Daily room - voice active!")
+            print("💡 Commands will be processed via Convex DB with session: \(hardcodedSessionID)")
             
             isConnected = true
-            connectionStatus = "Bot Ready (Daily SDK needed)"
-            
-            // Note: Actual audio streaming would happen through Daily iOS SDK
-            // See: https://docs.daily.co/guides/products/mobile/ios
+            isRecording = true
+            connectionStatus = "Connected - Listening"
             
         } catch {
             print("❌ Voice control connection failed: \(error)")
@@ -82,11 +81,13 @@ class VoiceControlManager: ObservableObject {
     func disconnect() {
         print("🛑 Disconnecting voice control...")
         
-        // Clear Daily room info
+        // Leave Daily room
+        callClient?.leave()
+        callClient = nil
+        
+        // Clear session info
         dailyRoomURL = nil
         dailyToken = nil
-        
-        // TODO: Leave Daily room using Daily iOS SDK
         
         isConnected = false
         isRecording = false
@@ -162,14 +163,27 @@ class VoiceControlManager: ObservableObject {
         // Parse response
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         
-        if let roomURL = json?["room_url"] as? String,
-           let token = json?["token"] as? String {
+        // Response can have different formats depending on the API
+        if let sessionId = json?["sessionId"] as? String {
+            // Format 1: Simple session ID response
+            print("✅ Bot session created!")
+            print("📋 Session ID: \(sessionId)")
+            
+            // Store session info
+            dailyRoomURL = sessionId  // Using session ID for now
+            dailyToken = nil
+            
+        } else if let roomURL = json?["room_url"] as? String {
+            // Format 2: Full room URL and token
+            let token = json?["token"] as? String
             dailyRoomURL = roomURL
             dailyToken = token
             
             print("✅ Bot session created!")
             print("🔗 Room URL: \(roomURL)")
-            print("🎫 Token: \(token.prefix(20))...")
+            if let token = token {
+                print("🎫 Token: \(token.prefix(20))...")
+            }
         } else {
             print("⚠️ Unexpected response format")
             if let jsonString = String(data: data, encoding: .utf8) {
@@ -177,6 +191,34 @@ class VoiceControlManager: ObservableObject {
             }
             throw VoiceControlError.connectionFailed
         }
+    }
+    
+    // MARK: - Daily Room Connection
+    
+    private func joinDailyRoom(sessionId: String) async throws {
+        print("🎧 Creating Daily call client...")
+        
+        // Create CallClient
+        callClient = CallClient()
+        
+        // Configure client settings
+        let clientSettings = ClientSettingsUpdate()
+        clientSettings.inputs = InputSettingsUpdate()
+        clientSettings.inputs?.camera = InputCameraSettings(isEnabled: .set(false))
+        clientSettings.inputs?.microphone = InputMicrophoneSettings(isEnabled: .set(true))
+        
+        try await callClient?.updateInputs(clientSettings.inputs!)
+        
+        print("🚀 Joining Daily room with session: \(sessionId)")
+        
+        // Join the room using the session ID as the room URL
+        // Pipecat creates a Daily room with the session ID
+        let roomURL = "https://\(sessionId).daily.co/\(sessionId)"
+        
+        try await callClient?.join(url: URL(string: roomURL)!)
+        
+        print("✅ Successfully joined Daily room")
+        print("🎤 Microphone enabled - you can now speak!")
     }
     
     // MARK: - Daily.co Integration Notes

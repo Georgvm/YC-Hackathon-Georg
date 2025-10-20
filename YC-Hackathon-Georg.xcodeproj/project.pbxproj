@@ -6,6 +6,13 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A826B7082EA604F800215C9D /* PipecatClientIOSGeminiLiveWebSocket in Frameworks */ = {isa = PBXBuildFile; productRef = A826B7072EA604F800215C9D /* PipecatClientIOSGeminiLiveWebSocket */; };
+		A826B70B2EA6050C00215C9D /* Daily in Frameworks */ = {isa = PBXBuildFile; productRef = A826B70A2EA6050C00215C9D /* Daily */; };
+		A826B70D2EA6050C00215C9D /* DailySystemBroadcast in Frameworks */ = {isa = PBXBuildFile; productRef = A826B70C2EA6050C00215C9D /* DailySystemBroadcast */; };
+		A826B7102EA6051D00215C9D /* PipecatClientIOS in Frameworks */ = {isa = PBXBuildFile; productRef = A826B70F2EA6051D00215C9D /* PipecatClientIOS */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A8DD89272E9AB4D000A11B77 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -65,6 +72,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A826B7102EA6051D00215C9D /* PipecatClientIOS in Frameworks */,
+				A826B70B2EA6050C00215C9D /* Daily in Frameworks */,
+				A826B7082EA604F800215C9D /* PipecatClientIOSGeminiLiveWebSocket in Frameworks */,
+				A826B70D2EA6050C00215C9D /* DailySystemBroadcast in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -125,6 +136,10 @@
 			);
 			name = "YC-Hackathon-Georg";
 			packageProductDependencies = (
+				A826B7072EA604F800215C9D /* PipecatClientIOSGeminiLiveWebSocket */,
+				A826B70A2EA6050C00215C9D /* Daily */,
+				A826B70C2EA6050C00215C9D /* DailySystemBroadcast */,
+				A826B70F2EA6051D00215C9D /* PipecatClientIOS */,
 			);
 			productName = "YC-Hackathon-Georg";
 			productReference = A8DD89192E9AB4CF00A11B77 /* YC-Hackathon-Georg.app */;
@@ -208,6 +223,11 @@
 			);
 			mainGroup = A8DD89102E9AB4CF00A11B77;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A826B7062EA604F800215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */,
+				A826B7092EA6050C00215C9D /* XCRemoteSwiftPackageReference "daily-client-ios" */,
+				A826B70E2EA6051D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A8DD891A2E9AB4CF00A11B77 /* Products */;
 			projectDirPath = "";
@@ -410,11 +430,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = BPGL4AF8SG;
+				DEVELOPMENT_TEAM = 7D29N8R293;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "YC-Hackathon-Georg/Info.plist";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app needs to connect to the rocket control server on your local network";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need the microphone for the pipecat ai voice to voice to let the user steer the rocket";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -445,11 +466,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = BPGL4AF8SG;
+				DEVELOPMENT_TEAM = 7D29N8R293;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "YC-Hackathon-Georg/Info.plist";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app needs to connect to the rocket control server on your local network";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need the microphone for the pipecat ai voice to voice to let the user steer the rocket";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -597,6 +619,56 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A826B7062EA604F800215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pipecat-ai/pipecat-client-ios-gemini-live-websocket.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.3.5;
+			};
+		};
+		A826B7092EA6050C00215C9D /* XCRemoteSwiftPackageReference "daily-client-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/daily-co/daily-client-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.35.0;
+			};
+		};
+		A826B70E2EA6051D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pipecat-ai/pipecat-client-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A826B7072EA604F800215C9D /* PipecatClientIOSGeminiLiveWebSocket */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A826B7062EA604F800215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */;
+			productName = PipecatClientIOSGeminiLiveWebSocket;
+		};
+		A826B70A2EA6050C00215C9D /* Daily */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A826B7092EA6050C00215C9D /* XCRemoteSwiftPackageReference "daily-client-ios" */;
+			productName = Daily;
+		};
+		A826B70C2EA6050C00215C9D /* DailySystemBroadcast */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A826B7092EA6050C00215C9D /* XCRemoteSwiftPackageReference "daily-client-ios" */;
+			productName = DailySystemBroadcast;
+		};
+		A826B70F2EA6051D00215C9D /* PipecatClientIOS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A826B70E2EA6051D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */;
+			productName = PipecatClientIOS;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A8DD89112E9AB4CF00A11B77 /* Project object */;
 }

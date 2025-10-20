@@ -250,24 +250,14 @@ class APIController: ObservableObject {
             }
             
         case "set_landing_profile":
-            if let profileName = parameters["profile"] as? String {
-                controller.cfg.trajectoryProfile = profileName
-                controller.rt.trajectoryGuidance.setProfile(profileName)
-                print("📊 Landing profile set to '\(profileName)' via API")
-            } else {
-                print("⚠️ Missing or invalid 'profile' parameter")
-            }
+            // Note: Advanced trajectory profiles not available in current version
+            // TrajectoryLibrary.swift was not included in this build
+            print("⚠️ Landing profiles not supported - using standard landing sequence")
             
         case "set_landing_aggressiveness":
-            if let levelValue = parameters["level"] {
-                let level = extractNumericValue(levelValue)
-                let clampedLevel = Float(max(0, min(100, level)))
-                controller.cfg.landingAggressiveness = clampedLevel
-                controller.rt.trajectoryGuidance.setAggressiveness(clampedLevel)
-                print("📊 Landing aggressiveness set to \(clampedLevel)% via API")
-            } else {
-                print("⚠️ Missing 'level' parameter")
-            }
+            // Note: Landing aggressiveness requires TrajectoryLibrary
+            // Using standard landing parameters instead
+            print("⚠️ Landing aggressiveness adjustment not supported in current version")
             
         case "set_engine_thrust":
             // Set individual engine thrust (manual mode only)
