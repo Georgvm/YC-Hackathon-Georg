@@ -82,7 +82,12 @@ class VoiceControlManager: ObservableObject {
         
         // Leave Daily room (async operation)
         Task {
-            await callClient?.leave()
+            do {
+                try await callClient?.leave()
+                print("✅ Left Daily room")
+            } catch {
+                print("⚠️ Error leaving room: \(error)")
+            }
         }
         callClient = nil
         
