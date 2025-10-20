@@ -51,16 +51,17 @@ class VoiceControlManager: ObservableObject {
             connectionStatus = "Starting AI bot..."
             try await startPipecatBot()
             
-            guard let sessionId = dailyRoomURL else {
+            guard let roomURL = dailyRoomURL else {
+                print("❌ No room URL received from Pipecat API")
                 throw VoiceControlError.connectionFailed
             }
             
             print("✅ Pipecat bot started")
-            print("📋 Session ID: \(sessionId)")
+            print("📋 Room URL: \(roomURL)")
             
             // Join Daily room using Pipecat Client
             connectionStatus = "Joining voice room..."
-            try await joinDailyRoom(sessionId: sessionId)
+            try await joinDailyRoom()
             
             print("✅ Joined Daily room - voice active!")
             print("💡 Commands will be processed via Convex DB with session: \(hardcodedSessionID)")
@@ -71,7 +72,21 @@ class VoiceControlManager: ObservableObject {
             
         } catch {
             print("❌ Voice control connection failed: \(error)")
-            errorMessage = error.localizedDescription
+            
+            // Provide more helpful error messages
+            if let voiceError = error as? VoiceControlError {
+                switch voiceError {
+                case .connectionFailed:
+                    errorMessage = "Failed to connect to Pipecat Cloud. Please check your internet connection and try again."
+                case .invalidURL:
+                    errorMessage = "Invalid room URL received from server. Please try again."
+                default:
+                    errorMessage = voiceError.localizedDescription
+                }
+            } else {
+                errorMessage = "Connection error: \(error.localizedDescription). Please check Xcode console for details."
+            }
+            
             connectionStatus = "Connection Failed"
             disconnect()
         }
@@ -169,18 +184,14 @@ class VoiceControlManager: ObservableObject {
         // Parse response
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         
-        // Response can have different formats depending on the API
-        if let sessionId = json?["sessionId"] as? String {
-            // Format 1: Simple session ID response
-            print("✅ Bot session created!")
-            print("📋 Session ID: \(sessionId)")
-            
-            // Store session info
-            dailyRoomURL = sessionId  // Using session ID for now
-            dailyToken = nil
-            
-        } else if let roomURL = json?["room_url"] as? String {
-            // Format 2: Full room URL and token
+        // Log full response for debugging
+        if let jsonString = String(data: data, encoding: .utf8) {
+            print("📄 Full API Response: \(jsonString)")
+        }
+        
+        // Pipecat Cloud API returns: room_url and token
+        if let roomURL = json?["room_url"] as? String {
+            // Standard Pipecat Cloud response with room URL
             let token = json?["token"] as? String
             dailyRoomURL = roomURL
             dailyToken = token
@@ -190,34 +201,51 @@ class VoiceControlManager: ObservableObject {
             if let token = token {
                 print("🎫 Token: \(token.prefix(20))...")
             }
+        } else if let roomURL = json?["roomUrl"] as? String {
+            // Alternative key format
+            let token = json?["token"] as? String
+            dailyRoomURL = roomURL
+            dailyToken = token
+            
+            print("✅ Bot session created!")
+            print("🔗 Room URL: \(roomURL)")
         } else {
-            print("⚠️ Unexpected response format")
-            if let jsonString = String(data: data, encoding: .utf8) {
-                print("Response: \(jsonString)")
-            }
+            print("❌ No room URL found in response")
+            print("⚠️ Expected 'room_url' or 'roomUrl' key in JSON response")
             throw VoiceControlError.connectionFailed
         }
     }
     
     // MARK: - Daily Room Connection
     
-    private func joinDailyRoom(sessionId: String) async throws {
+    private func joinDailyRoom() async throws {
         print("🎧 Creating Daily call client...")
         
         // Create CallClient
         callClient = CallClient()
         
-        print("🚀 Joining Daily room with session: \(sessionId)")
+        // Use the actual room URL from Pipecat API (stored in dailyRoomURL)
+        guard let roomURLString = dailyRoomURL else {
+            print("❌ No room URL available from Pipecat API")
+            throw VoiceControlError.connectionFailed
+        }
         
-        // Join the room using the session ID as the room URL
-        // Pipecat creates a Daily room with the session ID
-        let roomURL = "https://\(sessionId).daily.co/\(sessionId)"
+        print("🚀 Joining Daily room: \(roomURLString)")
         
-        guard let url = URL(string: roomURL) else {
+        guard let url = URL(string: roomURLString) else {
+            print("❌ Invalid room URL format: \(roomURLString)")
             throw VoiceControlError.invalidURL
         }
         
-        try await callClient?.join(url: url)
+        // Join with token if available, otherwise without token
+        if let tokenString = dailyToken {
+            print("🎫 Using authentication token")
+            // MeetingToken is created from the string with stringValue label
+            try await callClient?.join(url: url, token: MeetingToken(stringValue: tokenString))
+        } else {
+            print("⚠️ Joining without token (public room)")
+            try await callClient?.join(url: url)
+        }
         
         print("✅ Successfully joined Daily room")
         print("🎤 Microphone enabled by default - you can now speak!")

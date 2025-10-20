@@ -33,6 +33,7 @@ enum CameraMode: String, CaseIterable {
 
 struct RocketView: View {
     @StateObject private var viewModel = RocketViewModel()
+    @StateObject private var apiController = APIController()
     @State private var showControlRoom = false
     
     var body: some View {
@@ -59,6 +60,17 @@ struct RocketView: View {
             if showControlRoom {
                 ControlRoomView(viewModel: viewModel, isPresented: $showControlRoom)
                     .transition(.opacity)
+            }
+        }
+        .onAppear {
+            // Connect APIController to rocket control system
+            apiController.setRocketController(viewModel.controller)
+            apiController.setRocketScene(viewModel.rocketScene)
+            
+            // Auto-switch to API mode with hardcoded session ID for voice control
+            Task {
+                await apiController.switchToAPIMode(existingSessionId: "rocket_12345")
+                print("✅ Voice control ready - session: rocket_12345")
             }
         }
     }
