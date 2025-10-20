@@ -253,7 +253,7 @@ class VoiceControlManager: ObservableObject {
 
 // MARK: - Errors
 
-enum VoiceControlError: Error, LocalizedError {
+enum VoiceControlError: LocalizedError {
     case invalidURL
     case audioEngineFailure
     case noInputNode
