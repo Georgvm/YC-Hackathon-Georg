@@ -20,22 +20,27 @@ class VoiceControlManager: ObservableObject {
     
     private var audioEngine: AVAudioEngine?
     private var inputNode: AVAudioInputNode?
-    private var webSocketTask: URLSessionWebSocketTask?
-    private var pipecatServerURL: String
+    private var dailyRoomURL: String?
+    private var dailyToken: String?
+    
+    // Pipecat Cloud configuration
+    private let botStartURL = "https://api.pipecat.daily.co/v1/public/hackathon/start"
+    private let botStartAPIKey = "pk_cb28dc75-f05d-42a7-b7b9-83a276c9674b"
+    private let hardcodedSessionID = "rocket_12345"
     
     // Audio format for Daily.co / Pipecat
     private let sampleRate: Double = 16000 // 16kHz for voice
     private let channels: AVAudioChannelCount = 1 // Mono
     
-    init(pipecatServerURL: String = "ws://localhost:7860") {
-        self.pipecatServerURL = pipecatServerURL
+    init() {
+        // No parameters needed - using Pipecat Cloud hosted service
     }
     
     // MARK: - Connection Management
     
     func connect() async {
-        print("🎤 Starting voice control connection...")
-        connectionStatus = "Connecting..."
+        print("🎤 Starting voice control connection to Pipecat Cloud...")
+        connectionStatus = "Connecting to bot..."
         
         do {
             // Request microphone permission
@@ -46,16 +51,25 @@ class VoiceControlManager: ObservableObject {
                 return
             }
             
-            // Connect to Pipecat WebSocket
-            try await connectToWebSocket()
+            // Start Pipecat bot session and get Daily room
+            connectionStatus = "Starting AI bot..."
+            try await startPipecatBot()
             
-            // Start audio capture
-            try setupAudioEngine()
+            // TODO: Connect to Daily room using Daily iOS SDK
+            // For now, we'll mark as connected and log the room URL
+            guard let roomURL = dailyRoomURL else {
+                throw VoiceControlError.connectionFailed
+            }
+            
+            print("✅ Pipecat bot started")
+            print("📍 Daily room: \(roomURL)")
+            print("⚠️ Note: Full Daily.co integration requires Daily iOS SDK")
             
             isConnected = true
-            isRecording = true
-            connectionStatus = "Connected - Listening"
-            print("✅ Voice control connected and recording")
+            connectionStatus = "Bot Ready (Daily SDK needed)"
+            
+            // Note: Actual audio streaming would happen through Daily iOS SDK
+            // See: https://docs.daily.co/guides/products/mobile/ios
             
         } catch {
             print("❌ Voice control connection failed: \(error)")
@@ -68,14 +82,11 @@ class VoiceControlManager: ObservableObject {
     func disconnect() {
         print("🛑 Disconnecting voice control...")
         
-        // Stop audio engine
-        audioEngine?.stop()
-        audioEngine = nil
-        inputNode = nil
+        // Clear Daily room info
+        dailyRoomURL = nil
+        dailyToken = nil
         
-        // Close WebSocket
-        webSocketTask?.cancel(with: .goingAway, reason: nil)
-        webSocketTask = nil
+        // TODO: Leave Daily room using Daily iOS SDK
         
         isConnected = false
         isRecording = false
@@ -93,145 +104,106 @@ class VoiceControlManager: ObservableObject {
         }
     }
     
-    // MARK: - WebSocket Connection
+    // MARK: - Pipecat Cloud Bot Start
     
-    private func connectToWebSocket() async throws {
-        // For Daily.co integration with Pipecat, we need to:
-        // 1. Get a Daily room URL from the Pipecat server
-        // 2. Connect to that room using Daily iOS SDK
-        
-        // For now, using direct WebSocket to Pipecat (will need Daily SDK for production)
-        guard let url = URL(string: pipecatServerURL) else {
+    private func startPipecatBot() async throws {
+        // Call Pipecat Cloud API to start a bot session
+        guard let url = URL(string: botStartURL) else {
             throw VoiceControlError.invalidURL
         }
         
-        let session = URLSession(configuration: .default)
-        webSocketTask = session.webSocketTask(with: url)
-        webSocketTask?.resume()
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(botStartAPIKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        // Start receiving messages
-        receiveMessage()
+        // Request body with config
+        let requestBody: [String: Any] = [
+            "bot_profile": "voice2voice",
+            "config": [
+                [
+                    "service": "llm",
+                    "options": [
+                        [
+                            "name": "initial_messages",
+                            "value": [
+                                [
+                                    "role": "user",
+                                    "content": "Introduce yourself as Rocket Control AI and let the user know you're ready to help control the rocket."
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]
         
-        print("🔌 WebSocket connected to Pipecat")
-    }
-    
-    private func receiveMessage() {
-        webSocketTask?.receive { [weak self] result in
-            Task { @MainActor in
-                switch result {
-                case .success(let message):
-                    self?.handleWebSocketMessage(message)
-                    // Continue receiving
-                    self?.receiveMessage()
-                    
-                case .failure(let error):
-                    print("❌ WebSocket receive error: \(error)")
-                    self?.errorMessage = "Connection lost"
-                    self?.disconnect()
-                }
-            }
+        let jsonData = try JSONSerialization.data(withJSONObject: requestBody)
+        request.httpBody = jsonData
+        
+        print("🚀 Calling Pipecat Cloud API...")
+        print("📡 URL: \(botStartURL)")
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw VoiceControlError.connectionFailed
         }
-    }
-    
-    private func handleWebSocketMessage(_ message: URLSessionWebSocketTask.Message) {
-        switch message {
-        case .string(let text):
-            print("📨 Received text: \(text)")
-            // Handle text messages (e.g., status updates)
+        
+        print("📊 Response status: \(httpResponse.statusCode)")
+        
+        guard httpResponse.statusCode == 200 else {
+            if let errorText = String(data: data, encoding: .utf8) {
+                print("❌ API Error: \(errorText)")
+            }
+            throw VoiceControlError.connectionFailed
+        }
+        
+        // Parse response
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        
+        if let roomURL = json?["room_url"] as? String,
+           let token = json?["token"] as? String {
+            dailyRoomURL = roomURL
+            dailyToken = token
             
-        case .data(let data):
-            // Handle binary audio data from Pipecat (AI speech output)
-            playAudioData(data)
-            
-        @unknown default:
-            break
-        }
-    }
-    
-    // MARK: - Audio Engine Setup
-    
-    private func setupAudioEngine() throws {
-        audioEngine = AVAudioEngine()
-        guard let engine = audioEngine else { throw VoiceControlError.audioEngineFailure }
-        
-        inputNode = engine.inputNode
-        guard let input = inputNode else { throw VoiceControlError.noInputNode }
-        
-        // Configure audio format for Pipecat (16kHz, mono, PCM16)
-        let inputFormat = input.inputFormat(forBus: 0)
-        let recordingFormat = AVAudioFormat(
-            commonFormat: .pcmFormatInt16,
-            sampleRate: sampleRate,
-            channels: channels,
-            interleaved: true
-        )
-        
-        guard let format = recordingFormat else {
-            throw VoiceControlError.invalidAudioFormat
-        }
-        
-        // Install tap to capture audio
-        input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, time in
-            Task { @MainActor in
-                self?.processAudioBuffer(buffer, originalFormat: inputFormat, targetFormat: format)
+            print("✅ Bot session created!")
+            print("🔗 Room URL: \(roomURL)")
+            print("🎫 Token: \(token.prefix(20))...")
+        } else {
+            print("⚠️ Unexpected response format")
+            if let jsonString = String(data: data, encoding: .utf8) {
+                print("Response: \(jsonString)")
             }
-        }
-        
-        // Start audio engine
-        try engine.start()
-        print("🎤 Audio engine started - capturing at \(sampleRate)Hz")
-    }
-    
-    // MARK: - Audio Processing
-    
-    private func processAudioBuffer(_ buffer: AVAudioPCMBuffer, originalFormat: AVAudioFormat, targetFormat: AVAudioFormat) {
-        // Convert to target format if needed
-        guard let converter = AVAudioConverter(from: originalFormat, to: targetFormat) else {
-            print("⚠️ Failed to create audio converter")
-            return
-        }
-        
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * targetFormat.sampleRate / originalFormat.sampleRate)
-        guard let convertedBuffer = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else {
-            return
-        }
-        
-        var error: NSError?
-        let inputBlock: AVAudioConverterInputBlock = { inNumPackets, outStatus in
-            outStatus.pointee = .haveData
-            return buffer
-        }
-        
-        converter.convert(to: convertedBuffer, error: &error, withInputFrom: inputBlock)
-        
-        if let error = error {
-            print("⚠️ Audio conversion error: \(error)")
-            return
-        }
-        
-        // Send audio data to Pipecat via WebSocket
-        sendAudioData(convertedBuffer)
-    }
-    
-    private func sendAudioData(_ buffer: AVAudioPCMBuffer) {
-        guard let channelData = buffer.int16ChannelData else { return }
-        
-        let frameLength = Int(buffer.frameLength)
-        let data = Data(bytes: channelData[0], count: frameLength * MemoryLayout<Int16>.size)
-        
-        // Send as binary WebSocket message
-        webSocketTask?.send(.data(data)) { error in
-            if let error = error {
-                print("❌ Failed to send audio: \(error)")
-            }
+            throw VoiceControlError.connectionFailed
         }
     }
     
-    private func playAudioData(_ data: Data) {
-        // TODO: Implement audio playback for AI responses
-        // This would play the PCM16 audio received from Pipecat/Gemini
-        print("🔊 Received \(data.count) bytes of audio from AI")
-    }
+    // MARK: - Daily.co Integration Notes
+    
+    // For production, integrate Daily iOS SDK:
+    // 1. Add Daily iOS SDK via Swift Package Manager
+    //    https://github.com/daily-co/daily-ios
+    //
+    // 2. Join the room with the token:
+    //    let callClient = Daily.CallClient()
+    //    callClient.join(url: dailyRoomURL, token: dailyToken)
+    //
+    // 3. Audio will be automatically handled by Daily SDK
+    //
+    // 4. The Pipecat bot will be in the room and will:
+    //    - Listen to user's microphone
+    //    - Process commands via Gemini Live API
+    //    - Execute commands via Convex DB
+    //    - Speak responses back
+    //
+    // Example integration:
+    // https://docs.daily.co/guides/products/mobile/ios
+    //
+    // For now, the app successfully:
+    // ✅ Starts a Pipecat bot session
+    // ✅ Gets Daily room URL and token
+    // ⏳ Needs Daily iOS SDK for actual voice streaming
 }
 
 // MARK: - Errors

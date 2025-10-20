@@ -2,22 +2,37 @@
 
 ## Overview
 
-The voice control system allows users to control the rocket landing simulation using natural voice commands via the Pipecat voice-to-voice AI backend.
+The voice control system allows users to control the rocket landing simulation using natural voice commands via the **Pipecat Cloud** hosted service with Gemini Live API.
 
 ## Architecture Flow
 
 ```
-iPad Microphone → VoiceControlManager → Pipecat Server → Gemini Live API → Tools → Convex DB → APIMode → Rocket Control
+iPad Microphone → Daily.co WebRTC → Pipecat Cloud Bot → Gemini Live API → Tools → Convex DB → APIMode → Rocket Control
 ```
+
+## ✅ No Local Server Needed!
+
+The Pipecat bot is **already deployed and running** on Pipecat Cloud! You don't need to run anything locally.
+
+## Current Implementation Status
+
+### ✅ Working Now:
+- Pipecat Cloud API integration
+- Bot session creation
+- Daily.co room creation
+- Hardcoded session ID: `rocket_12345`
+- Command processing via Convex
+
+### ⏳ Needs Daily iOS SDK:
+- Actual WebRTC audio streaming
+- Real-time voice communication
+- Audio playback of AI responses
 
 ## Setup Steps
 
 ### 1. Configure Info.plist (REQUIRED) [[memory:10110953]]
 
-**⚠️ IMPORTANT**: You need to add microphone permission to your `Info.plist`:
-
-1. Open `YC-Hackathon-Georg/Info.plist` in Xcode
-2. Add the following key-value pairs:
+**⚠️ CRITICAL**: Add microphone permission to your `Info.plist`:
 
 ```xml
 <key>NSMicrophoneUsageDescription</key>
@@ -26,38 +41,56 @@ iPad Microphone → VoiceControlManager → Pipecat Server → Gemini Live API �
 
 **This is REQUIRED** or the app will crash when trying to access the microphone!
 
-### 2. Start the Pipecat Server
-
-```bash
-cd pipecat-tower
-uv run src/bot.py --transport daily
-```
-
-The server will:
-- Start on `ws://localhost:7860` (default)
-- Create Daily.co WebRTC rooms for voice streaming
-- Connect to Gemini Live API for voice-to-voice interaction
-- Execute rocket control commands via Convex
-
-### 3. Configure Server URL (Optional)
-
-By default, VoiceControlManager connects to `ws://localhost:7860`.
-
-To change this, update the initialization in `ControlRoomView.swift`:
-
-```swift
-@StateObject private var voiceControl = VoiceControlManager(
-    pipecatServerURL: "ws://your-server-url:port"
-)
-```
-
-### 4. Using Voice Control
+### 2. Test the Connection
 
 1. Open the Control Room view in the app
 2. Click the **Microphone** button
 3. Grant microphone permissions when prompted
-4. Wait for "Connected - Listening" status
-5. Start talking to control the rocket!
+4. The app will:
+   - Call Pipecat Cloud API
+   - Create a Daily.co room
+   - Start the AI bot
+   - Show "Bot Ready" status
+
+Check Xcode console for:
+```
+🚀 Calling Pipecat Cloud API...
+✅ Bot session created!
+🔗 Room URL: https://xxx.daily.co/xxxxx
+```
+
+### 3. Next Step: Daily iOS SDK Integration
+
+To enable actual voice streaming, add the Daily iOS SDK:
+
+**Via Swift Package Manager:**
+1. In Xcode: File → Add Package Dependencies
+2. Enter: `https://github.com/daily-co/daily-ios`
+3. Add to your app target
+
+**Update VoiceControlManager.swift:**
+```swift
+import DailySystemBroadcast
+
+// In connect() method, after startPipecatBot():
+let callClient = Daily.CallClient()
+try await callClient.join(url: dailyRoomURL, token: dailyToken)
+```
+
+See: https://docs.daily.co/guides/products/mobile/ios
+
+## Pipecat Cloud Configuration
+
+### API Details:
+- **Endpoint**: `https://api.pipecat.daily.co/v1/public/hackathon/start`
+- **API Key**: `pk_cb28dc75-f05d-42a7-b7b9-83a276c9674b`
+- **Session ID**: `rocket_12345` (hardcoded in Pipecat tools.py)
+
+### Bot Configuration:
+- **Profile**: `voice2voice`
+- **Model**: Gemini 2.5 Flash with native audio
+- **Voice**: Charon
+- **Tools**: Rocket control functions (start, abort, reset, set_parameters, etc.)
 
 ## Voice Commands
 
@@ -83,53 +116,124 @@ To change this, update the initialization in `ControlRoomView.swift`:
 - **"Set right engine to 2500 newtons"**
 - **"Enable all engines"**
 
+## How It Works
+
+1. **User clicks Microphone button**
+   - App requests microphone permission
+   - Calls Pipecat Cloud API
+
+2. **Pipecat Cloud creates session**
+   - Spins up Daily.co room
+   - Starts Gemini Live bot
+   - Returns room URL and token
+
+3. **Bot joins room** (on Pipecat Cloud)
+   - Listens for voice commands
+   - Processes with Gemini Live API
+   - Executes rocket control tools
+
+4. **Tools update Convex DB**
+   - Commands written to database
+   - `ConvexClient.swift` polls for commands
+   - `APIMode.swift` processes and executes
+
+5. **Rocket responds**
+   - Parameters updated
+   - Actions executed
+   - Bot speaks confirmation
+
+## Command Processing Flow
+
+```
+Voice → Gemini Live → extract_command() → 
+write_to_convex(rocket_12345) → 
+ConvexClient.pollCommands() → 
+APIController.processCommand() → 
+RocketController.execute()
+```
+
 ## Troubleshooting
 
-### Microphone Permission Denied
+### "Permission Denied"
 - Check Settings → Privacy & Security → Microphone
-- Ensure the app has permission enabled
+- Ensure Info.plist has microphone usage description
 
-### Connection Failed
-- Make sure Pipecat server is running
-- Check server URL is correct
-- Verify network connectivity
+### "Connection Failed"
+- Check internet connectivity
+- Verify Pipecat Cloud is accessible
+- Check Xcode console for detailed error
 
-### No Audio Response
-- Check iPad speakers are working
-- Verify Pipecat server is connected to Gemini API
-- Check Pipecat server logs for errors
+### Commands Not Executing
+- Verify Convex database is accessible
+- Check session ID matches: `rocket_12345`
+- Review ConvexClient polling logs
+- Ensure APIController is initialized
 
-### Commands Not Working
-- Speak clearly and naturally
-- Check Convex database is accessible
-- Verify APIController is connected in the app
+### "Bot Ready (Daily SDK needed)"
+- This is expected! Daily SDK integration is the next step
+- Bot session is created successfully
+- WebRTC connection needs Daily iOS SDK
 
-## Technical Details
+## Daily iOS SDK Integration Guide
 
-### Audio Format
-- Sample Rate: 16kHz
-- Channels: Mono (1)
-- Format: PCM16 (signed 16-bit integer)
+### 1. Add Package Dependency
+```
+https://github.com/daily-co/daily-ios
+```
 
-### Network Protocol
-- WebSocket for real-time bidirectional audio streaming
-- Binary frames for audio data
-- Text frames for control messages
+### 2. Update VoiceControlManager
+```swift
+import DailySystemBroadcast
 
-### Integration Points
+private var callClient: CallClient?
 
-1. **VoiceControlManager.swift**: Handles microphone capture and WebSocket streaming
-2. **ControlRoomView.swift**: UI integration with connect/disconnect button
-3. **Pipecat Server**: Voice-to-voice AI processing with Gemini
-4. **ConvexClient.swift**: Command polling from database
-5. **APIMode.swift**: Command execution on rocket
+func connect() async {
+    // ... existing code ...
+    try await startPipecatBot()
+    
+    // NEW: Join Daily room
+    callClient = Daily.CallClient()
+    let joinData = Daily.MeetingJoinData(url: dailyRoomURL!, token: dailyToken)
+    try await callClient?.join(with: joinData)
+    
+    connectionStatus = "Connected - Listening"
+}
 
-## Future Enhancements
+func disconnect() {
+    callClient?.leave()
+    callClient = nil
+}
+```
 
-- [ ] Integrate Daily iOS SDK for production-grade WebRTC
-- [ ] Add visual feedback for voice activity detection
-- [ ] Implement audio output playback for AI responses
-- [ ] Add voice command history/transcript
-- [ ] Support offline fallback mode
-- [ ] Add push-to-talk mode option
+### 3. Handle Audio Permissions
+Daily SDK will automatically request microphone access and handle audio streaming.
 
+### 4. Optional: Add UI callbacks
+```swift
+callClient?.delegate = self
+
+extension VoiceControlManager: CallClientDelegate {
+    func callClient(_ callClient: CallClient, participantJoined participant: Participant) {
+        print("Participant joined: \(participant.id)")
+    }
+}
+```
+
+## Resources
+
+- **Pipecat Docs**: https://docs.pipecat.ai/
+- **Daily iOS SDK**: https://github.com/daily-co/daily-ios
+- **Daily iOS Guide**: https://docs.daily.co/guides/products/mobile/ios
+- **Gemini Live API**: https://ai.google.dev/gemini-api/docs/audio
+
+## Testing Without Daily SDK
+
+You can test the bot session creation and command flow without Daily SDK:
+
+1. Click Microphone button
+2. Check Xcode console for room URL
+3. Open that URL in a web browser
+4. Speak commands in browser
+5. Watch rocket respond in iPad app!
+
+This proves the entire command pipeline works - you just need Daily SDK for native iOS audio.
