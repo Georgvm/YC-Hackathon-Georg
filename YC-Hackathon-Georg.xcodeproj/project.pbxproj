@@ -33,9 +33,22 @@
 		A8DD89302E9AB4D000A11B77 /* YC-Hackathon-GeorgUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "YC-Hackathon-GeorgUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A826B6D32EA5F8E900215C9D /* Exceptions for "YC-Hackathon-Georg" folder in "YC-Hackathon-Georg" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A8DD89182E9AB4CF00A11B77 /* YC-Hackathon-Georg */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A8DD891B2E9AB4CF00A11B77 /* YC-Hackathon-Georg */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A826B6D32EA5F8E900215C9D /* Exceptions for "YC-Hackathon-Georg" folder in "YC-Hackathon-Georg" target */,
+			);
 			path = "YC-Hackathon-Georg";
 			sourceTree = "<group>";
 		};
@@ -410,6 +423,8 @@
 				DEVELOPMENT_TEAM = 7D29N8R293;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "YC-Hackathon-Georg/Info.plist";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need microphone access to communicate with the AI tower control.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -442,6 +457,8 @@
 				DEVELOPMENT_TEAM = 7D29N8R293;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "YC-Hackathon-Georg/Info.plist";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need microphone access to communicate with the AI tower control.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

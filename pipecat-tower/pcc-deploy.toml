@@ -1,0 +1,8 @@
+agent_name = "hackathon"
+image = "rogutkuba/pipecat-hackathon:latest"
+secret_set = "hackathon"
+agent_profile = "agent-2x"
+enable_krisp = true
+
+[scaling]
+	min_agents = 1
