@@ -33,6 +33,7 @@ enum CameraMode: String, CaseIterable {
 
 struct RocketView: View {
     @StateObject private var viewModel = RocketViewModel()
+    @State private var showControlRoom = false
     
     var body: some View {
         ZStack {
@@ -52,6 +53,12 @@ struct RocketView: View {
                 controlPanel
                     .frame(width: 320)
                     .padding()
+            }
+            
+            // Control Room overlay
+            if showControlRoom {
+                ControlRoomView(viewModel: viewModel, isPresented: $showControlRoom)
+                    .transition(.opacity)
             }
         }
     }
@@ -174,18 +181,29 @@ struct RocketView: View {
                 .cornerRadius(10)
             }
             
-            // Reset Button
-            Button(action: { viewModel.resetSimulation() }) {
-                HStack {
+            // Bottom row: Reset and Control Room buttons
+            HStack(spacing: 8) {
+                // Reset Button (icon only)
+                Button(action: { viewModel.resetSimulation() }) {
                     Image(systemName: "arrow.clockwise")
-                    Text("RESET FLIGHT")
+                        .font(.title2)
                         .fontWeight(.semibold)
+                        .frame(width: 50, height: 50)
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(10)
                 }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(10)
+                
+                // Control Room Button
+                Button(action: { showControlRoom = true }) {
+                    Text("Control Room")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.green)
+                        .foregroundColor(.white)
+                        .cornerRadius(10)
+                }
             }
         }
         .padding()
@@ -626,6 +644,8 @@ class RocketViewModel: ObservableObject {
         didSet { controller.cfg.windEnabled = windEnabled }
     }
     
+    @Published var shouldResetTouchdown = false  // Flag to reset touchdown detection
+    
     @Published var controlMode: ControlMode = .automatic {
         didSet {
             controller.rt.controlMode = controlMode
@@ -636,9 +656,14 @@ class RocketViewModel: ObservableObject {
                 rocketScene?.engineManager.setAllFuelBurning(enabled: false)
                 print("🔧 Switched to MANUAL mode - fuel burning visual OFF")
             } else {
+                // Reinitialize trajectory from current position to ensure smooth Auto mode start
+                controller.reinitializeTrajectory()
                 // Enable fuel burning visual in auto mode for aesthetic effect
                 rocketScene?.engineManager.setAllFuelBurning(enabled: true)
                 print("✓ Switched to AUTO mode - fuel burning visual ON")
+                print("🎯 Trajectory reinitialized from current position")
+                // Reset touchdown detection when switching back to auto
+                shouldResetTouchdown = true
             }
         }
     }
@@ -706,8 +731,12 @@ class RocketViewModel: ObservableObject {
         // Re-enable fuel burning visual for auto mode
         rocketScene.engineManager.setAllFuelBurning(enabled: true)
         
+        // Reset touchdown detection
+        shouldResetTouchdown = true
+        
         print("🔄 Reset complete - Auto mode active")
         print("🔥 Fuel burning visual restarted")
+        print("♻️ Touchdown detection reset")
     }
     
     func toggleEngine(_ id: Int) {
@@ -744,6 +773,9 @@ struct SceneKitView: UIViewRepresentable {
         // Set the camera as point of view
         scnView.pointOfView = viewModel.rocketScene.camera
         
+        // Set physics contact delegate for collision detection
+        viewModel.rocketScene.scene.physicsWorld.contactDelegate = context.coordinator
+        
         // Show FPS stats
         scnView.showsStatistics = true
         
@@ -755,6 +787,7 @@ struct SceneKitView: UIViewRepresentable {
         scnView.addGestureRecognizer(pinchGesture)
         
         print("✓ SCNView configured - isPlaying: \(scnView.isPlaying), scene has \(scnView.scene?.rootNode.childNodes.count ?? 0) children")
+        print("✓ Physics contact delegate set for engine-pad collision detection")
         
         return scnView
     }
@@ -769,10 +802,13 @@ struct SceneKitView: UIViewRepresentable {
     
     // MARK: - Coordinator (Scene Renderer Delegate)
     
-    class Coordinator: NSObject, SCNSceneRendererDelegate {
+    class Coordinator: NSObject, SCNSceneRendererDelegate, SCNPhysicsContactDelegate {
         let viewModel: RocketViewModel
         var lastUpdateTime: TimeInterval?
         var lastPanLocation: CGPoint?
+        var engineTouchedPad = false
+        var touchdownTime: TimeInterval?
+        let switchDelay: TimeInterval = 2.0  // 2 seconds delay
         
         init(viewModel: RocketViewModel) {
             self.viewModel = viewModel
@@ -822,6 +858,46 @@ struct SceneKitView: UIViewRepresentable {
             }
         }
         
+        // MARK: - Physics Contact Delegate
+        
+        func physicsWorld(_ world: SCNPhysicsWorld, didBegin contact: SCNPhysicsContact) {
+            // Check if this is a rocket-pad collision
+            let nodeA = contact.nodeA
+            let nodeB = contact.nodeB
+            
+            // Find which node is the rocket and which is the pad
+            var rocketNode: SCNNode?
+            var padNode: SCNNode?
+            
+            if nodeA.name == "rocket" && nodeB.name == "pad" {
+                rocketNode = nodeA
+                padNode = nodeB
+            } else if nodeA.name == "pad" && nodeB.name == "rocket" {
+                rocketNode = nodeB
+                padNode = nodeA
+            }
+            
+            // If we detected a rocket-pad collision and haven't already triggered the switch
+            if let rocket = rocketNode, let _ = padNode, !engineTouchedPad {
+                // Check if the contact point is at the bottom of the rocket (engines)
+                let rocketPos = rocket.presentation.position
+                let contactPoint = contact.contactPoint
+                
+                // Calculate if contact is at the bottom of the rocket
+                // Rocket height is 3.0, so bottom is at position.y - 1.5
+                let rocketBottom = rocketPos.y - 1.5
+                let contactThreshold: Float = 0.5  // Allow 0.5m tolerance
+                
+                if contactPoint.y <= rocketBottom + contactThreshold {
+                    // Engines touched the pad!
+                    engineTouchedPad = true
+                    print("🎯 ENGINE TOUCHDOWN DETECTED! Starting 2-second timer before switching to Manual Mode...")
+                    print("   Contact point: \(contactPoint)")
+                    print("   Rocket bottom: \(rocketBottom)")
+                }
+            }
+        }
+        
         func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
             guard let lastTime = lastUpdateTime else {
                 lastUpdateTime = time
@@ -831,6 +907,35 @@ struct SceneKitView: UIViewRepresentable {
             
             let dt = time - lastTime
             lastUpdateTime = time
+            
+            // Check if we need to reset touchdown detection (after simulation reset)
+            if viewModel.shouldResetTouchdown {
+                engineTouchedPad = false
+                touchdownTime = nil
+                DispatchQueue.main.async {
+                    self.viewModel.shouldResetTouchdown = false
+                }
+                print("♻️ Touchdown detection state reset")
+            }
+            
+            // Check if we need to start the touchdown timer
+            if engineTouchedPad && touchdownTime == nil {
+                touchdownTime = time
+                print("⏱️ Touchdown timer started at \(time)")
+            }
+            
+            // Check if 2 seconds have passed since touchdown
+            if let touchdown = touchdownTime, time - touchdown >= switchDelay {
+                // Switch to manual mode
+                DispatchQueue.main.async {
+                    if self.viewModel.controlMode != .manual {
+                        print("🔧 AUTO → MANUAL MODE SWITCH TRIGGERED (2 seconds after engine touchdown)")
+                        self.viewModel.controlMode = .manual
+                    }
+                }
+                // Reset the timer so we don't keep switching
+                touchdownTime = nil
+            }
             
             // Update controller (with differential thrust control)
             viewModel.controller.update(

@@ -68,6 +68,10 @@ struct RocketConfig {
     
     // Stability Assist: 0 = no help (hardcore), 100 = max stabilization (always recovers)
     var stabilityAssist: Float = 100.0  // Default: maximum help for beginners
+    
+    // Time scale factor: Lower values = slower simulation (creates illusion of greater height)
+    // 1.0 = normal speed, 0.5 = half speed, 0.25 = very slow (like being much higher up)
+    var timeScale: Float = 0.25  // 25% speed - ultra slow, dramatic high-altitude appearance
 }
 
 // MARK: - Rocket Runtime State

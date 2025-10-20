@@ -26,7 +26,10 @@ final class RocketScene {
         // Configure physics world
         scene.physicsWorld.timeStep = 1/120.0
         scene.physicsWorld.gravity = SCNVector3(0, -9.81, 0)
-        print("✓ Physics world configured")
+        
+        // Apply time scale to slow down entire scene (affects both auto and manual modes)
+        scene.physicsWorld.speed = CGFloat(config.timeScale)
+        print("✓ Physics world configured with time scale: \(config.timeScale)x speed")
         
         // === CAMERA ===
         camera = SCNNode()
@@ -157,38 +160,33 @@ final class RocketScene {
         engineManager.createEngines(rocketNode: rocket, config: config)
         print("✓ Engine system initialized with \(config.numEngines) engines")
         
-        // === LANDING LEGS ===
-        let legWidth: CGFloat = 0.1
-        let legHeight: CGFloat = 0.15
-        let legLength: CGFloat = 0.8
-        let legGeometry = SCNBox(width: legWidth, height: legHeight, length: legLength, chamferRadius: 0.02)
-        legGeometry.firstMaterial?.diffuse.contents = UIColor(white: 0.2, alpha: 1.0)
+        // === TOP BARS (Two short bars at the top of the rocket) ===
+        let barWidth: CGFloat = 0.08
+        let barHeight: CGFloat = 0.12
+        let barLength: CGFloat = 0.5  // Shorter than the old legs
+        let barGeometry = SCNBox(width: barLength, height: barHeight, length: barWidth, chamferRadius: 0.02)
+        barGeometry.firstMaterial?.diffuse.contents = UIColor(white: 0.2, alpha: 1.0)
         
-        // Calculate leg positions (break down for compiler)
-        let legOffset = Float(rocketRadius + legLength/2)
-        let legY = -Float(rocketHeight/2) + 0.1
+        // Position bars at the top of the rocket
+        let barY = Float(rocketHeight/2) - 0.55  // Near the top
+        let barOffset = Float(barLength/2 + 0.05)  // Small offset from center
         
-        let legPositions: [SCNVector3] = [
-            SCNVector3(legOffset, legY, 0),
-            SCNVector3(-legOffset, legY, 0),
-            SCNVector3(0, legY, legOffset),
-            SCNVector3(0, legY, -legOffset)
+        let barPositions: [SCNVector3] = [
+            SCNVector3(0, barY, barOffset),   // Right bar (positive Z)
+            SCNVector3(0, barY, -barOffset)   // Left bar (negative Z)
         ]
         
-        let legRotations: [Float] = [0, 0, Float.pi/2, Float.pi/2]
-        
-        for (index, position) in legPositions.enumerated() {
-            let leg = SCNNode(geometry: legGeometry)
-            leg.position = position
-            leg.eulerAngles = SCNVector3(0, legRotations[index], 0)
-            leg.name = "leg\(index)"
-            rocket.addChildNode(leg)
+        for (index, position) in barPositions.enumerated() {
+            let bar = SCNNode(geometry: barGeometry)
+            bar.position = position
+            bar.name = "topBar\(index)"
+            rocket.addChildNode(bar)
         }
         
         // Note: Particle systems are now created per-engine in EngineManager
         
-        // === GROUND PLANE (solid floor) ===
-        let groundGeometry = SCNPlane(width: 50, height: 50)
+        // === GROUND PLANE (solid floor) - MUCH LARGER ===
+        let groundGeometry = SCNPlane(width: 200, height: 200)
         groundGeometry.firstMaterial?.diffuse.contents = UIColor(red: 0.3, green: 0.4, blue: 0.3, alpha: 1.0)
         let ground = SCNNode(geometry: groundGeometry)
         ground.eulerAngles = SCNVector3(-Float.pi/2, 0, 0)

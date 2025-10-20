@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A826B6C22EA5A80100215C9D /* PipecatClientIOS in Frameworks */ = {isa = PBXBuildFile; productRef = A826B6C12EA5A80100215C9D /* PipecatClientIOS */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A8DD89272E9AB4D000A11B77 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -52,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A826B6C22EA5A80100215C9D /* PipecatClientIOS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -112,6 +117,7 @@
 			);
 			name = "YC-Hackathon-Georg";
 			packageProductDependencies = (
+				A826B6C12EA5A80100215C9D /* PipecatClientIOS */,
 			);
 			productName = "YC-Hackathon-Georg";
 			productReference = A8DD89192E9AB4CF00A11B77 /* YC-Hackathon-Georg.app */;
@@ -195,6 +201,10 @@
 			);
 			mainGroup = A8DD89102E9AB4CF00A11B77;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A826B6C02EA5A80100215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */,
+				A826B6C32EA5A81D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A8DD891A2E9AB4CF00A11B77 /* Products */;
 			projectDirPath = "";
@@ -578,6 +588,33 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A826B6C02EA5A80100215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pipecat-ai/pipecat-client-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.0;
+			};
+		};
+		A826B6C32EA5A81D00215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios-gemini-live-websocket" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pipecat-ai/pipecat-client-ios-gemini-live-websocket.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.3.5;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A826B6C12EA5A80100215C9D /* PipecatClientIOS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A826B6C02EA5A80100215C9D /* XCRemoteSwiftPackageReference "pipecat-client-ios" */;
+			productName = PipecatClientIOS;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A8DD89112E9AB4CF00A11B77 /* Project object */;
 }

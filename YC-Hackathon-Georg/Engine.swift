@@ -54,18 +54,23 @@ final class Engine {
         plume.particleSize = 0.15
         plume.emissionDuration = 0
         plume.emitterShape = SCNCone(topRadius: 0.05, bottomRadius: 0.25, height: 0.4)
-        plume.particleColor = UIColor(red: 1.0, green: 0.7, blue: 0.3, alpha: 0.9)
+        plume.particleColor = UIColor(red: 0.8, green: 0.5, blue: 0.2, alpha: 0.6)
         plume.particleColorVariation = SCNVector4(0.1, 0.1, 0.1, 0.2)
         plume.blendMode = .additive
         
-        // Particles shoot downward
+        // Particles shoot downward from below the nozzle
         plume.emittingDirection = SCNVector3(0, -1, 0)
+        plume.emissionDurationVariation = 0
         plume.particleVelocity = 12.0
         plume.particleVelocityVariation = 3.0
         plume.spreadingAngle = 20
         plume.acceleration = SCNVector3(0, -2, 0)
         
-        nozzleNode.addParticleSystem(plume)
+        // Offset particles downward so they spawn from engine nozzle exit
+        let plumeOffset = SCNNode()
+        plumeOffset.position = SCNVector3(0, -0.55, 0)  // Move spawn point down
+        plumeOffset.addParticleSystem(plume)
+        nozzleNode.addChildNode(plumeOffset)
         self.particleSystem = plume
         
         // Create ambient "fuel burning" particle system (always visible)
@@ -75,18 +80,22 @@ final class Engine {
         ambientBurning.particleSize = 0.18  // Larger particles
         ambientBurning.emissionDuration = 0  // Continuous
         ambientBurning.emitterShape = SCNCone(topRadius: 0.06, bottomRadius: 0.25, height: 0.4)
-        ambientBurning.particleColor = UIColor(red: 1.0, green: 0.75, blue: 0.3, alpha: 0.9)  // Brighter, more intense
+        ambientBurning.particleColor = UIColor(red: 0.8, green: 0.55, blue: 0.2, alpha: 0.5)  // Less bright and intense
         ambientBurning.particleColorVariation = SCNVector4(0.1, 0.15, 0.1, 0.2)
         ambientBurning.blendMode = .additive
         
-        // Particles shoot downward with strong velocity
+        // Particles shoot downward with strong velocity from below the nozzle
         ambientBurning.emittingDirection = SCNVector3(0, -1, 0)
         ambientBurning.particleVelocity = 14.0  // Much faster for powerful look
         ambientBurning.particleVelocityVariation = 4.0
         ambientBurning.spreadingAngle = 18
         ambientBurning.acceleration = SCNVector3(0, -2.5, 0)  // Stronger downward acceleration
         
-        nozzleNode.addParticleSystem(ambientBurning)
+        // Offset particles downward so they spawn from engine nozzle exit
+        let ambientOffset = SCNNode()
+        ambientOffset.position = SCNVector3(0, -0.55, 0)  // Move spawn point down
+        ambientOffset.addParticleSystem(ambientBurning)
+        nozzleNode.addChildNode(ambientOffset)
         self.ambientBurningParticles = ambientBurning
         
         // Add engine to rocket

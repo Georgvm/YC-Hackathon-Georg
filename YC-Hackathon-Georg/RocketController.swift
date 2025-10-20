@@ -203,22 +203,38 @@ final class RocketController {
         lateralDistance: Float,
         dtf: Float
     ) {
-        // Target the exact CENTER of the landing pad (pad center is at padPos)
-        let targetPos = simd_float3(padPos.x, padPos.y + 0.2, padPos.z)  // Center of pad, slightly above surface
+        // Target position: hover point above the landing pad
+        // Using a consistent target height prevents the curve from dipping too low at the end
+        let targetHeight: Float = 1.5  // Hover at 1.5m - low enough to land, high enough to stay safe
+        let targetPos = simd_float3(padPos.x, padPos.y + targetHeight, padPos.z)
         let distance = simd_length(targetPos - rocketPos)
         
-        // Check if we've reached the landing pad
-        if distance < 0.3 && altitude < 0.5 {
-            // Landed! Stop all movement and reset to upright
+        // Check if we've reached the hover point - then descend to land
+        let lateralDist = abs(rocketPos.x - padPos.x)
+        
+        // If already at hover point and aligned, perform gentle final descent
+        if lateralDist < 0.5 && altitude < 2.0 && altitude > 0.3 {
+            // Smoothly descend to landing (scaled by time scale for slower motion)
+            let descentSpeed: Float = 0.5 * cfg.timeScale  // m/s gentle descent, scaled for slower landing
+            let descentVelocity = simd_float3(0, -descentSpeed, 0)
+            body.velocity = SCNVector3(descentVelocity.x, descentVelocity.y, descentVelocity.z)
+            rocket.simdEulerAngles = simd_float3(0, 0, 0)  // Keep upright
+            body.angularVelocity = SCNVector4Zero
+            
+            if frameCount % 30 == 0 {
+                print("🛬 Final descent - Alt: \(String(format: "%.2f", altitude))m")
+            }
+            return
+        }
+        
+        // Final touchdown check
+        if lateralDist < 0.5 && altitude < 0.4 {
             body.velocity = SCNVector3Zero
             body.angularVelocity = SCNVector4Zero
-            rocket.simdPosition = targetPos  // Snap to exact pad center
-            rocket.simdEulerAngles = simd_float3(0, 0, 0)  // Perfectly upright
+            rocket.simdPosition = simd_float3(padPos.x, padPos.y + 0.2, padPos.z)
+            rocket.simdEulerAngles = simd_float3(0, 0, 0)
             rt.phase = .landed
-            
-            if frameCount % 60 == 0 {
-                print("✅ AUTO LANDING COMPLETE - Landed at pad center!")
-            }
+            print("✅ AUTO LANDING COMPLETE - Landed at pad center!")
             return
         }
         
@@ -227,7 +243,7 @@ final class RocketController {
         if rt.trajectoryStartPos == .zero {
             rt.trajectoryStartPos = rocketPos
             rt.trajectoryTime = 0.0
-            print("🎯 Starting curved trajectory from: \(rocketPos)")
+            print("🎯 Starting curved trajectory from: \(rocketPos) to hover height: 1.5m above pad")
         }
         
         // Calculate total path length for time estimation
@@ -241,23 +257,24 @@ final class RocketController {
         // Calculate actual midpoint between start and end
         let midpointX = (P0.x + P2.x) / 2.0
         
-        // Set control point height to ensure curve never goes below landing pad
-        // Use the average of start and end heights to create a gentle curve
-        let avgHeight = (P0.y + P2.y) / 2.0
-        let controlHeight = max(avgHeight, P2.y + 3.0)  // At least 3m above landing pad
+        // Set control point height to ensure curve ALWAYS stays above both start and end points
+        // Use the HIGHER of the two points, then add margin for a safe arc
+        let maxHeight = max(P0.y, P2.y)  // Highest point (start or end)
+        let safeMargin: Float = 4.0      // Minimum height above the highest point
+        let controlHeight = maxHeight + safeMargin  // Always arcs upward from both points
         
         let P1 = simd_float3(midpointX, controlHeight, 0)  // Control point with safe height
         
-        // Calculate speed based on distance remaining
-        var speed: Float = 4.0  // Base speed
+        // Calculate speed based on distance remaining (scaled by time scale for slower motion)
+        var speed: Float = 4.0 * cfg.timeScale  // Base speed, scaled for slower landing
         if distance < 5.0 {
-            speed = 2.5
+            speed = 2.5 * cfg.timeScale
         }
         if distance < 2.0 {
-            speed = 1.2
+            speed = 1.2 * cfg.timeScale
         }
         if distance < 1.0 {
-            speed = 0.6
+            speed = 0.6 * cfg.timeScale
         }
         
         // Advance time parameter along curve
@@ -341,34 +358,35 @@ final class RocketController {
     // MARK: - Desired Vertical Velocity
     
     private func computeDesiredVerticalVelocity(altitude: Float) -> Float {
+        // All velocities scaled by timeScale for slower, more realistic-looking descent
         switch rt.phase {
         case .boostback:
             // Moderate descent while focusing on lateral movement
-            return -1.5
+            return -1.5 * cfg.timeScale
             
         case .entry:
             // Progressive slowdown based on altitude
             if altitude > 8.0 {
-                return -2.0  // Fast descent
+                return -2.0 * cfg.timeScale  // Fast descent
             } else if altitude > 5.0 {
-                return -1.2  // Slowing down
+                return -1.2 * cfg.timeScale  // Slowing down
             } else {
-                return -0.8  // Gentle descent
+                return -0.8 * cfg.timeScale  // Gentle descent
             }
             
         case .landing:
             // Slow, controlled descent
             if altitude > 3.0 {
-                return -0.8
+                return -0.8 * cfg.timeScale
             } else if altitude > 1.5 {
-                return -0.5
+                return -0.5 * cfg.timeScale
             } else {
-                return -0.3
+                return -0.3 * cfg.timeScale
             }
             
         case .touchdown:
             // Very gentle final approach
-            return -0.15
+            return -0.15 * cfg.timeScale
             
         case .landed:
             return 0
