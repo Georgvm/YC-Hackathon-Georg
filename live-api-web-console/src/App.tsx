@@ -21,6 +21,7 @@ import SidePanel from "./components/side-panel/SidePanel";
 import { Altair } from "./components/altair/Altair";
 import ControlTray from "./components/control-tray/ControlTray";
 import RocketControl from "./components/rocket-control/RocketControl";
+import CrewPanel from "./components/crew/CrewPanel";
 import cn from "classnames";
 import { LiveClientOptions } from "./types";
 import { RocketAPI } from "./lib/rocket-api";
@@ -74,6 +75,11 @@ function AppContent() {
           
           {/* Altair Visualization */}
           <Altair />
+
+          {/* AI Crew Control (no avatar) */}
+          <div style={{ marginTop: 16 }}>
+            <CrewPanel />
+          </div>
           
           <video
             className={cn("stream", {

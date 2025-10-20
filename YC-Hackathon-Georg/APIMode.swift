@@ -48,6 +48,7 @@ class APIController: ObservableObject {
     private let convexClient: ConvexClient
     private var rocketController: RocketController?
     private var rocketScene: RocketScene?
+    private var aiBridge: AIWebSocketBridge?
     
     // Heartbeat timer for API mode
     private var heartbeatTimer: Timer?
@@ -111,6 +112,14 @@ class APIController: ObservableObject {
             connectionStatus = "Connected (Session: \(sessionId))"
             startHeartbeat()
             print("✅ API mode activated - Session: \(sessionId)")
+
+            // Connect AI WebSocket bridge to receive engine commands
+            if let controller = rocketController, let scene = rocketScene {
+                aiBridge = AIWebSocketBridge(controller: controller, scene: scene)
+                aiBridge?.connect()
+            } else {
+                print("⚠️ Delaying AI WS connection until controller/scene available")
+            }
         } else {
             connectionStatus = "Failed to connect"
             print("❌ Failed to switch to API mode")
@@ -129,6 +138,9 @@ class APIController: ObservableObject {
         isConnected = false
         connectionStatus = "Disconnected"
         stopHeartbeat()
+        // Disconnect AI bridge
+        aiBridge?.disconnect()
+        aiBridge = nil
         
         print("✅ Standalone mode activated")
     }
@@ -383,12 +395,22 @@ class APIController: ObservableObject {
     nonisolated func setRocketController(_ controller: RocketController) {
         Task { @MainActor in
             self.rocketController = controller
+            // If already in API mode and scene exists, ensure bridge is connected
+            if self.mode == .apiControlled, self.aiBridge == nil, let scene = self.rocketScene {
+                self.aiBridge = AIWebSocketBridge(controller: controller, scene: scene)
+                self.aiBridge?.connect()
+            }
         }
     }
     
     nonisolated func setRocketScene(_ scene: RocketScene) {
         Task { @MainActor in
             self.rocketScene = scene
+            // If already in API mode and controller exists, ensure bridge is connected
+            if self.mode == .apiControlled, self.aiBridge == nil, let controller = self.rocketController {
+                self.aiBridge = AIWebSocketBridge(controller: controller, scene: scene)
+                self.aiBridge?.connect()
+            }
         }
     }
     
